@@ -1,0 +1,8 @@
+.crossing-course {position:absolute;top:max(3rem,7%);left:0;width:100%;height:calc(100% - max(3rem,7%) - max(6.5rem,19%));overflow:hidden;pointer-events:none}
+.crossing-controls {position:absolute;bottom:max(3.1rem,9%);inset-inline:0;display:flex;justify-content:center;gap:2px}
+.crossing-controls button {width:min(28%,3rem);height:2.75rem;background:#fff2ba;color:#302d40;border:2px solid;border-radius:32% 23% 26% 18%;font-size:1.35rem;font-weight:bold;cursor:pointer}
+.crossing-controls button:focus-visible,.crossing-boards [role=group]:focus-visible {outline:3px dashed #ef9b36;outline-offset:-3px}
+.crossing-cue:not(:empty) {position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);padding:.25em .6em;border:2px solid;border-radius:.5em;background:#fff5cb;white-space:nowrap;pointer-events:none}
+@media(max-width:700px) {
+  .camera-play .crossing-game .game-tools {position:fixed;right:3.8rem;max-width:calc(100% - 5rem)}
+}

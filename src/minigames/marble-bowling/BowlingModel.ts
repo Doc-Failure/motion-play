@@ -1,6 +1,6 @@
 import {GameSession} from '../../game/GameSession'
 import {PauseClock} from '../../game/PauseClock'
-import {bowlingSweep,isValidSwipe} from '../../input/HandSwipe'
+import {gentleSweep,isValidSwipe} from '../../input/HandSwipe'
 import type {MotionInputEvent} from '../../input/MotionProcessor'
 import type {PlayerCount,PlayerId} from '../../input/PlayerZoneMapper'
 
@@ -152,7 +152,7 @@ export class BowlingModel {
   }
   input(events:MotionInputEvent[],time:number){
     for(const e of events){
-      if(!isValidSwipe(e,bowlingSweep)||!e.swipe||e.timestamp>time||time-e.timestamp>250)continue
+      if(!isValidSwipe(e,gentleSweep)||!e.swipe||e.timestamp>time||time-e.timestamp>250)continue
       const aim=sweepAim(e.x-e.swipe.fromX,e.swipe.fromY-e.y)
       if(aim!==null)this.roll(e.playerId,time,aim,e.timestamp)
     }

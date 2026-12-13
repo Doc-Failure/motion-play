@@ -171,3 +171,7 @@ Six Kimi WebBridge sheets provide 127 authored frames for Leaf Scout, the four n
 ### Frost Lookout repair
 
 The 620 × 124 transparent Frost Guard strip has five padded cells for stride, wind-up, recoil, stagger and defeat. It combines the saved Kimi foe and reaction sprites with the smiling Paper Dojo wind-up. All five costumes’ towers and the fallback were trimmed to their painted bases. [Sheet, frame sources and tower dimensions](../../public/assets/minigames/paper-dojo/manifest.json) · [Source prompts for the stride and reactions](moon-gate-sheets/prompts.json)
+
+### Puddle Crossing
+
+Kimi WebBridge supplied the original 1254 × 1254 transparent duckling and traffic sheet. Two duck poses and two vehicles were cropped for the road, catalog and movement lesson. [Source PNG](puddle-crossing/source.png) · [Exact prompt, dimensions and uses](../../public/assets/minigames/puddle-crossing/manifest.md)

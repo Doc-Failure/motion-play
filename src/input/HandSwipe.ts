@@ -6,7 +6,7 @@ export const swipeMinDistance = .08
 export const swipeMinSpeed = .8 // player-local units per second
 export interface SwipeLimits {durationMs:number;distance:number;speed:number}
 const defaultSwipe:SwipeLimits = {durationMs:swipeMaxDurationMs,distance:swipeMinDistance,speed:swipeMinSpeed}
-export const bowlingSweep = {durationMs:440,distance:.09,speed:.32}
+export const gentleSweep = {durationMs:440,distance:.09,speed:.32}
 const unit = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1
 
 function coversSwipeDistance(distance: number, durationMs: number, limits:SwipeLimits) {

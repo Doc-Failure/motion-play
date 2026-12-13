@@ -1,6 +1,6 @@
 # Marble Bowling artwork
 
-`pin-poses.webp`: 1086 × 362, transparent WebP, four equal horizontal cells.
+`pin-poses.webp`: 864 × 288, transparent WebP, four equal horizontal cells.
 Used for standing, wobbling, tipping, and knocked-down bowling pins. Frames
 follow the simulated impact time; reduced motion uses the standing and final
 poses. The unmodified 2172 × 724 PNG downloaded through ChatGPT and Kimi

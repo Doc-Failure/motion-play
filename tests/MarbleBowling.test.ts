@@ -1,14 +1,14 @@
 import {expect,it} from 'vitest'
 import {BowlingModel,bowlingRack,FLIGHT_MS,sweepAim} from '../src/minigames/marble-bowling/BowlingModel'
 import {challengePressure,scoreGoal} from '../src/game/arcade'
-import {bowlingSweep,HandSwipeTracker} from '../src/input/HandSwipe'
+import {gentleSweep,HandSwipeTracker} from '../src/input/HandSwipe'
 import type {MotionInputEvent} from '../src/input/MotionProcessor'
 
 const stroke=(time:number,dx=0,dy=-.2):MotionInputEvent=>({kind:'HAND_SWIPE',playerId:2,timestamp:time,
   x:.5+dx,y:.75+dy,confidence:.95,swipe:{fromX:.5,fromY:.75,durationMs:200}})
 
 it('a measured moderate-speed sweep launches one ball and awards only its owner',()=>{
-  const model=new BowlingModel(4),tracker=new HandSwipeTracker(bowlingSweep)
+  const model=new BowlingModel(4),tracker=new HandSwipeTracker(gentleSweep)
   model.start(0)
   for(let i=0;i<=6;i++){
     const timestamp=3110+i*50

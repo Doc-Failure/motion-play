@@ -71,3 +71,7 @@ The four-player run cleared the boss and replayed through the ready gate. Chromi
 The Leaf Scout's six-cell running cycle, ground and airborne strikes, push-off and landings now use drawn silhouettes. The four outfits each have separate gait, wind-up and knockback poses. Thunder Oni's finishing sequence keeps its last position as it collapses, the doors open and the runner celebrates. Crate contact, bridge compression, dust, reward stars, heart loss, shadow depth and player badges follow each lane. A late winning strike retains its full finish after the clock reaches zero.
 
 The 623,848-byte runtime animation artwork is included in the offline cache. Seven existing menu images use the same dimensions and artwork in AVIF to keep the complete core under 3 MB. The WebP masters are retained. [Animation artwork, source prompts and individual exports](docs/visual-audit/moon-gate-sheets/README.md)
+
+## Puddle Crossing
+
+The original Kimi WebBridge duckling and vehicle art appears in the movement lesson and four-player road crossing. Fresh owner-specific swipes move one tile, and each banked row scores once. The pond awards a point per remaining heart. Two-player Chromium collection tests exercised Puddle Crossing, the longer Marble Bowling game and the Balloon Panic workshop.

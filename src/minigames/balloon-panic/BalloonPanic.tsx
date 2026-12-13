@@ -1,3 +1,4 @@
+if(import.meta.env.DEV)void import('./balloon.css')
 import {ChallengeResult} from '../../game/ArcadeRound'
 import {useChallenge} from '../../game/ChallengeContext'
 import { useRoundRecovery, type RoundRecoveryProps } from '../../game/useRoundRecovery'

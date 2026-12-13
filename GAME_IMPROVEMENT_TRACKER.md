@@ -1,6 +1,6 @@
 # Game improvement tracker
 
-The inventory has 46 catalog records and two additional playable component implementations. Thirteen desktop titles are public. Thirty-two are available through the development workshop, and three historical components are exercised in a test-only harness, including the retired Paper Jam. The public Jump Rush URL still starts Kangaroo Race.
+The inventory has 47 catalog records and two additional playable component implementations. Fourteen desktop titles are public. Thirty-two are available through the development workshop, and three historical components are exercised in a test-only harness, including the retired Paper Jam. The public Jump Rush URL still starts Kangaroo Race.
 
 PASS records local, repeatable evidence. Levels and balance use deterministic pressure tests, input tests and real-component results. Visual review includes the active screen, collision or reward feedback, and progression or replay. Performance uses the sampled local machine and synthetic input. Webcam response is BLOCKED throughout for physical-camera validation. The synthetic processing, ownership and collision tests are recorded separately. Run details and visual evidence are in [the progress report](GAMEPLAY_PROGRESS.md).
 
@@ -85,3 +85,7 @@ The animation pass connects the six-step run, ground and air swats, landings, kn
 ## Marble Bowling ten-frame update
 
 Ten-pin racks, strike and spare bonuses, tenth-frame fill balls and a centered running score are implemented. Model and Chromium checks reached 300 and exercised lane ownership, replay and the old entry link. Physical webcam aim remains unverified.
+
+## Puddle Crossing
+
+One to four ducklings cross six lanes of moving traffic. Each player owns a five-column board, three hearts and a median checkpoint. Tests cover two traffic speeds, the eight-row finish, isolated input, bonus points, pause, recovery and replay. A two-player development walkthrough sampled 30 frames with an 18 ms 95th-percentile frame interval. Physical swipe comfort remains unverified.

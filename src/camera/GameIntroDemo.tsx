@@ -1,3 +1,4 @@
+import crossing from '../assets/intros/puddle-crossing.mp4'
 import gateRun from '../assets/intros/moon-gate-run.mp4'
 import {GestureDemo} from './GestureDemo'
 import {keeperInstructions,rallyInstructions} from '../minigames/camera-sports/rallyFormation'
@@ -21,6 +22,7 @@ const demos:Record<string,{video:string;instruction:string}>={
  'floor-is-lava':{video:'/src/assets/intros/floor-is-lava.mp4',instruction:'Keep both feet in view. Step onto the grass before the island disappears and the lava arrives!'}} : {}),
  'shadow-snap':{video:snap,instruction:'Step back until your whole body fits. Fill the cutout and tuck in any red edges before the shutter clicks.'},
  'marble-bowling':{video:marble,instruction:'Sweep up toward the pins. Bowl ten frames with up to two balls each. A strike adds your next two balls, a spare adds your next one. Earn bonus balls in frame ten!'},
+ 'puddle-crossing':{video:crossing,instruction:'Swipe up to hop one row. Swipe left or right to dodge traffic. Reach the pond across eight rows. The median saves your progress. At the pond, each heart earns a bonus point. Arrow keys and buttons work too.'},
  'moon-gate-run':{video:gateRun,instruction:'Your ninja runs automatically. Keep your hips in view and jump onto crates and bridges. Swat the ninjas on screen, then defeat Thunder Oni! You can also use the Jump and Swat buttons.'},
  'kangaroo-race':{video:race,instruction:'Your kangaroo runs automatically. Keep your hips in view and jump over obstacles!'},
  'goalkeeper':{video:keeper,instruction:'Watch the footballer above. React to the shot and block the ball below with your hands or body!'},

@@ -268,3 +268,9 @@ Thunder Oni’s red body, cloud mane and teal drum distinguish it from the five 
 ## Frost Lookout
 
 The blue guard retains its hood, scarf and snowflake armor during recoil. The remaining two thirds of the gold ring show the damage from the first swat. Both snowy stone bases reach the bottom of the arena. [Frost Guard after one swat](docs/visual-audit/paper-dojo-frost-grounded.webp)
+
+## Puddle Crossing
+
+The solo median capture shows the duckling between two three-lane roads and the pond ahead. In four-player play each board has its own duck, three hop buttons, score and hearts. A narrow-window check caught the arcade goal covering the right-hand controls. Moving it below the camera in that layout left all twelve hop buttons accessible. Browser checks used simulated input.
+
+[Solo crossing](docs/visual-audit/puddle-crossing/solo.webp) · [Four players](docs/visual-audit/puddle-crossing/four.webp) · [Narrow layout](docs/visual-audit/puddle-crossing/four-narrow.webp)

@@ -7,12 +7,15 @@ import {resolve} from 'node:path'
 const directory=resolve('src/assets/intros');await mkdir(directory,{recursive:true})
 const browser=await chromium.launch({headless:true}),page=await browser.newPage()
 await page.setContent('<canvas width="320" height="180"></canvas>')
-for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-battle','ninja-training','window-wipe','rocket-rumble','beat-freak','punch-arena','keep-ups','ghost-catcher','ufo-juggler','jump-rush','six-hoops','goalkeeper','net-rally','kangaroo-race','marble-bowling','shadow-snap','jenga','moon-gate-run'])){
+for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-battle','ninja-training','window-wipe','rocket-rumble','beat-freak','punch-arena','keep-ups','ghost-catcher','ufo-juggler','jump-rush','six-hoops','goalkeeper','net-rally','kangaroo-race','marble-bowling','shadow-snap','jenga','moon-gate-run','puddle-crossing'])){
  const dojoArt=game==='ninja-training'?await Promise.all(['leaf-actions','leaf-flight','leaf-dojo'].map(async name=>
   'data:image/webp;base64,'+(await readFile(resolve('public/assets/minigames/paper-dojo',name+'.webp'))).toString('base64'))):[]
  if(game==='ninja-training')dojoArt.push('data:image/svg+xml;base64,'+(await readFile(resolve('src/minigames/ninja-training/launch-burst.svg'))).toString('base64'))
  if(game==='moon-gate-run')for(const path of ['moon-gate-run/crate','paper-dojo/violet-flight','moon-gate-run/animation/leaf','moon-gate-run/animation/effects']){
   dojoArt.push('data:image/webp;base64,'+(await readFile(resolve('public/assets/minigames',path+'.webp'))).toString('base64'))
+ }
+ if(game==='puddle-crossing')for(const name of ['duck','hop','van']){
+  dojoArt.push('data:image/webp;base64,'+(await readFile(resolve('public/assets/minigames/puddle-crossing',name+'.webp'))).toString('base64'))
  }
  const frames=await page.evaluate(async ({game,dojoArt})=>{
   const dojo=await Promise.all(dojoArt.map(async url=>{const img=document.createElement('img');img.src=url;await img.decode();return img}))
@@ -23,7 +26,17 @@ for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-batt
    const t=frame/72,phase=frame%18/18,beat=Math.floor(frame/18),s=Math.sin(t*Math.PI*4)
    c.fillStyle='#fff';c.fillRect(0,0,320,180)
    let center=160,left=[115,95],right=[205,95]
-   if(game==='moon-gate-run'){
+   if(game==='puddle-crossing'){
+    center=72;left=[48,104]
+    const gesture=Math.min(1,phase*2)
+    right=[105+5*gesture,117-41*gesture]
+    c.fillStyle='#bad99b';c.fillRect(152,17,158,142)
+    c.fillStyle='#5c606d';c.fillRect(152,50,158,72)
+    line([[157,86],[304,86]],'#f7df9d',2)
+    c.fillStyle='#81cbc7';c.fillRect(161,23,140,21)
+    c.drawImage(dojo[2],157+106*t,56,40,26)
+    c.drawImage(dojo[gesture<1?1:0],225,126-26*(beat+gesture)-4*Math.sin(Math.PI*gesture),23,28)
+   }else if(game==='moon-gate-run'){
     center=124;left=[95,99];right=[152,88]
     line([[12,150],[309,150]],'#846947',3)
     const actor=dojo[2],cell=actor.width/6
@@ -177,7 +190,7 @@ for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-batt
   }
   return output
  },{game,dojoArt})
- const child=spawn(process.env.FFMPEG_PATH??'ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','pipe:0','-an',...(['marble-bowling','shadow-snap','jenga','moon-gate-run'].includes(game)?['-vf','fps=12,scale=192:108']:[]),'-c:v','libx264','-preset','slow','-crf',game==='marble-bowling'?'34':'30','-pix_fmt','yuv420p','-movflags','+faststart',resolve(directory,`${game}.mp4`)],{stdio:['pipe','inherit','inherit']})
+ const child=spawn(process.env.FFMPEG_PATH??'ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','pipe:0','-an',...(['marble-bowling','shadow-snap','jenga','moon-gate-run','puddle-crossing'].includes(game)?['-vf','fps=12,scale=192:108']:[]),'-c:v','libx264','-preset','slow','-crf',game==='marble-bowling'?'34':'30','-pix_fmt','yuv420p','-movflags','+faststart',resolve(directory,`${game}.mp4`)],{stdio:['pipe','inherit','inherit']})
  for(const frame of frames)if(!child.stdin.write(Buffer.from(frame,'base64')))await new Promise(resolve=>child.stdin.once('drain',resolve))
  child.stdin.end();await new Promise((resolve,reject)=>child.once('exit',code=>code===0?resolve():reject(new Error(`ffmpeg ${code}`))))
  process.stdout.write(`${game}: rendered 3 second tutorial\n`)
