@@ -97,7 +97,8 @@ for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-batt
     const sweep=Math.max(0,Math.min(1,(t-.18)*4)),roll=Math.max(0,Math.min(1,(t-.40)*2.9))
     right=[119+12*sweep,130-65*sweep]
     line([[175,150],[195,40],[267,40],[286,150]],'#c7a26b',4)
-    for(const [x,y] of [[219,63],[241,63],[230,73]]){
+    for(let row=3;row>=0;row--)for(let col=0;col<=row;col++){
+     const x=230+(col-row/2)*15,y=78-row*8
      c.save();c.translate(x,y);c.rotate(Math.max(0,Math.min(1,(t-.72)*7))*(x<230?-1:1)*1.25)
      line([[0,0],[0,-10]],'#393242',10);line([[0,0],[0,-10]],'#fff5da',6);line([[-2,-7],[2,-7]],'#de6556',2);c.restore()
     }

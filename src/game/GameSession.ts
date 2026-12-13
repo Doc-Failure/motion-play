@@ -6,7 +6,8 @@ type TimedPhase = 'countdown' | 'playing'
 export interface GameSessionOptions {
   playerCount: PlayerCount
   countdownMs?: number
-  roundDurationMs?: number
+  /** Pass null for a round completed by the game itself. */
+  roundDurationMs?: number | null
 }
 
 export interface PlayerScore {
@@ -38,7 +39,7 @@ export class GameSession {
 
   constructor(options: GameSessionOptions) {
     this.countdownMs = validDuration(options.countdownMs ?? 3_000, 'Countdown')
-    this.roundDurationMs = validDuration(options.roundDurationMs ?? 60_000, 'Round duration')
+    this.roundDurationMs = options.roundDurationMs === null ? Infinity : validDuration(options.roundDurationMs ?? 60_000, 'Round duration')
     this.playerIds = Array.from({ length: options.playerCount }, (_, index) => (index + 1) as PlayerId)
     this.resetScores()
   }
@@ -85,7 +86,7 @@ export class GameSession {
     if (this.phase !== 'paused') throw new Error(`Cannot resume a session while ${this.phase}.`)
     this.phase = this.activePhase
     const duration = this.activePhase === 'countdown' ? this.countdownMs : this.roundDurationMs
-    this.phaseStartedAt = timestamp - (duration - this.pausedRemainingMs)
+    this.phaseStartedAt = Number.isFinite(duration) ? timestamp - (duration - this.pausedRemainingMs) : timestamp
     this.lastTimestamp = timestamp
     return this.snapshot(timestamp)
   }

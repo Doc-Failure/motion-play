@@ -609,7 +609,7 @@ The current per-game clocks, challenge curves, scoring, diagnostic overlay and v
 
 ### Marble Bowling
 
-One to four players each get a lane, a matching sequence of pin racks, and three rolls within 30 seconds. Sweep a hand upward to release the marble. The sideways component of the sweep aims it. A standing pin gives one point, and clearing a fresh rack in one roll gives three extra points. Partial racks carry over. A cleared rack resets if rolls remain. Later levels widen the spacing and add back pins and split formations. A shot released before the buzzer still counts. Dragging upward or pressing Space after aiming with the arrow keys also rolls. Existing Marble Mountain links open Marble Bowling, which has its own high-score records.
+One to four players bowl ten frames at their own pace on separate lanes. Each fresh rack has ten pins. The second ball plays the pins left standing. A strike adds the next two balls and a spare adds the next one. The tenth frame grants the necessary bonus balls, for a maximum of 300 points. The running score is centered in each lane. Sweep or drag upward to release the marble, or aim with the arrow keys and press Space. Later levels narrow the contact radius and widen rack spacing. Legacy Marble Mountain links open Marble Bowling.
 
 ### Play formats by player count
 

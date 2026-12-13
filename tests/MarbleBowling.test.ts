@@ -16,8 +16,8 @@ it('a measured moderate-speed sweep launches one ball and awards only its owner'
     if(event){model.input([event,event],timestamp+40)}
   }
   const result=model.update(4300)
-  expect(result.scores.map(s=>s.score)).toEqual([0,6,0,0])
-  expect(result.lanes[1]).toMatchObject({rolls:1,knocked:3,strikes:1})
+  expect(result.scores.map(s=>s.score)).toEqual([0,10,0,0])
+  expect(result.lanes[1]).toMatchObject({rolls:1,knocked:10,strikes:1})
 })
 it('rejects accidental, stale, low-confidence and pre-go inputs without consuming rolls',()=>{
   const m=new BowlingModel(2)
@@ -27,55 +27,84 @@ it('rejects accidental, stale, low-confidence and pre-go inputs without consumin
   m.input([stroke(3010)],3500)
   expect(m.update(3900).lanes[1].rolls).toBe(0)
 })
-it('lets the player clear standing pins after a partial hit without double-counting',()=>{
-  const m=new BowlingModel(2,.7,()=>0)
-  m.start(0)
-  m.roll(1,3000,-17)
-  const first=m.update(4350).lanes[0]
-  expect(first.knocked).toBeGreaterThan(0)
-  expect(first.knocked).toBeLessThan(first.pins.length)
-  m.roll(1,4400,0)
-  const second=m.update(5200)
-  expect(second.lanes[0].pins.every(p=>p.down)).toBe(true)
-  expect(second.scores[0].score).toBe(first.pins.length)
-  expect(second.lanes[0].strikes).toBe(0)
+function deliver(model:BowlingModel,aims:number[],start=3000){
+  let time=start
+  for(const aim of aims){
+    model.roll(1,time,aim)
+    time+=1400
+    model.update(time)
+  }
+  return model.update(time)
+}
+
+it('keeps six fallen pins down for ball two and applies the spare bonus to the next ball',()=>{
+  const model=new BowlingModel(1)
+  model.start(0)
+  const first=deliver(model,[16])
+  expect(first.lanes[0]).toMatchObject({frame:1,ball:2,knocked:6})
+  expect(first.lanes[0].pins.filter(p=>p.down)).toHaveLength(6)
+  const spare=deliver(model,[0],4400)
+  expect(spare.lanes[0]).toMatchObject({frame:2,ball:1,spares:1,knocked:10})
+  expect(spare.scores[0].score).toBe(10)
+  expect(deliver(model,[16],5800).scores[0].score).toBe(22)
 })
-it.each([1,2,4,6,8,15])('offers reachable racks and an achievable level %i goal in three rolls',level=>{
-  const pressure=challengePressure(level)
+
+it.each([1,2,4,6,8,15])('offers matching ten-pin racks and a reachable level %i goal',level=>{
   for(const seed of [0,.6]){
-    const m=new BowlingModel(4,pressure,()=>seed)
-    let s=m.start(0)
-    for(let roll=0;roll<3;roll++){
-      const t=3100+roll*1800
-      s=m.update(t)
+    const model=new BowlingModel(4,challengePressure(level),()=>seed)
+    let s=model.start(0)
+    for(let roll=0;roll<12;roll++){
+      const time=3100+roll*1500
       for(const lane of s.lanes){
+        expect(lane.pins).toHaveLength(10)
         expect(lane.pins).toEqual(s.lanes[0].pins)
-        const pin=lane.pins.find(p=>!p.down)!
-        const aim=(pin.x-50)*90/(107-pin.y)
-        expect(Math.abs(aim)).toBeLessThanOrEqual(49)
-        m.roll(lane.id,t,aim)
+        const head=lane.pins[0]
+        model.roll(lane.id,time,(head.x-50)*90/(107-head.y))
       }
-      s=m.update(t+1450)
+      s=model.update(time+1400)
     }
     expect(s.phase).toBe('results')
+    expect(s.scores.map(p=>p.score)).toEqual([300,300,300,300])
     expect(s.scores[0].score).toBeGreaterThanOrEqual(scoreGoal('marble-bowling',level))
-    expect(new Set(s.scores.map(p=>p.score)).size).toBe(1)
-    expect(s.lanes.every(l=>l.rolls===3)).toBe(true)
-    expect(m.start(14000).lanes[0]).toMatchObject({rolls:0,knocked:0,strikes:0})
+    expect(s.lanes[0]).toMatchObject({frame:10,ball:3,rolls:12,strikes:12})
+    expect(model.start(30000).lanes[0]).toMatchObject({frame:1,ball:1,rolls:0,knocked:0,strikes:0})
   }
 })
-it('finishes a buzzer-beating roll, freezes flight on pause, and rejects late releases',()=>{
-  const m=new BowlingModel(2)
-  m.start(0);m.roll(1,32950)
-  const paused=m.pause(32980)
-  expect(m.update(52000).lanes[0].progress).toBe(paused.lanes[0].progress)
-  m.resume(55000)
-  m.input([stroke(54900)],55020)
-  m.roll(2,55100)
-  const result=m.update(55000+FLIGHT_MS)
+
+it.each([
+  {last:[16,49],points:6,spares:0},
+  {last:[16,0,0],points:20,spares:1},
+  {last:[0,16,0],points:20,spares:1},
+  {last:[0,0,16],points:26,spares:0}
+])('resolves tenth-frame deliveries $last with the correct rack and bonus',({last,points,spares})=>{
+  const model=new BowlingModel(1)
+  model.start(0)
+  const result=deliver(model,[...Array<number>(18).fill(49),...last])
   expect(result.phase).toBe('results')
-  expect(result.scores.map(s=>s.score)).toEqual([6,0])
+  expect(result.scores[0].score).toBe(points)
+  expect(result.lanes[0]).toMatchObject({rolls:18+last.length,spares})
 })
+
+it('allows time to aim, freezes a roll on pause and waits for every lane to finish',()=>{
+  const model=new BowlingModel(2)
+  model.start(0)
+  model.roll(1,90000,0)
+  const paused=model.pause(90200)
+  expect(model.update(140000).lanes[0].progress).toBe(paused.lanes[0].progress)
+  model.resume(140000)
+  model.input([stroke(139950)],140020)
+  expect(model.update(140000+FLIGHT_MS).scores.map(p=>p.score)).toEqual([10,0])
+  const waiting=deliver(model,Array<number>(11).fill(0),142000)
+  expect(waiting.phase).toBe('playing')
+  expect(waiting.lanes[0].done).toBe(true)
+  model.roll(1,200000,0)
+  for(let roll=0;roll<20;roll++)model.roll(2,200000+roll*1500,49)
+  const result=model.update(230000)
+  expect(result.phase).toBe('results')
+  expect(result.scores.map(p=>p.score)).toEqual([300,0])
+  expect(result.lanes.map(l=>l.rolls)).toEqual([12,20])
+})
+
 it('uses identical swept collisions on delayed and frequent render frames',()=>{
   const play=(step:number)=>{
     const m=new BowlingModel(1,0,()=>0);m.start(0);m.roll(1,3100)

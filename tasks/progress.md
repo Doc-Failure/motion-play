@@ -3689,3 +3689,5 @@ Completed the Moon Gate Run sprite pass. Six Kimi WebBridge sheets supply 127 au
 ## Paper Dojo Frost Lookout repair — 2026-11-26
 
 Repacked Frost Guard's five action poses from the existing Kimi artwork. The new sheet has its own content-hashed URL so a previously cached strip cannot supply the wrong frame layout. Cropped the transparent footer from every tower, including the fallback, and anchored the pair to the playfield floor. Empty-space swats are safe and the results show no bump statistic. The release build and integrity check passed. Chromium completed solo and four-player campaigns and verified the painted bases across ranks. The camera-input check used synthetic video.
+
+Marble Bowling now runs ten untimed frames with ten pins and standard strike and spare bonuses. All 1,495 unit tests, 17 packaging tests, lint, production build and release integrity passed. Three Chromium checks exercised synthetic one- and four-player input, centered scores and a 300-point game with replay. Physical webcam play remains unverified.

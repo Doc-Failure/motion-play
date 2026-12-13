@@ -81,3 +81,7 @@ Frost Guard’s five action frames share its snowflake costume. Both painted tow
 The standalone catalog game combines automatic side scrolling, raised platforms, camera swats and a Thunder Oni fight at the gate. One to four runners use the same course with individual health and scores. Model tests exercise torso rise, landing and stepping off, same-frame spatial hits, multiplayer isolation, pause, replay and the first and fifth boss fights. Chromium exercised a synthetic torso jump and mirrored camera swat, plus a four-player camera-free boss victory. Physical webcam jump sensitivity, spacing and comfort remain open.
 
 The animation pass connects the six-step run, ground and air swats, landings, knockouts, enemy tumbles, boss finish and opening gate to simulation time. The asset inventory includes six source sheets and an individually named PNG for each frame. A last-second winning swat has time to show the collapse at zero on the clock.
+
+## Marble Bowling ten-frame update
+
+Ten-pin racks, strike and spare bonuses, tenth-frame fill balls and a centered running score are implemented. Model and Chromium checks reached 300 and exercised lane ownership, replay and the old entry link. Physical webcam aim remains unverified.

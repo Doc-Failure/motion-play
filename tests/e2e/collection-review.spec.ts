@@ -63,6 +63,13 @@ for(const game of games)test(`collection review / ${game.slug}`,async({page,inst
   const baseline=await page.evaluate(()=>performance.now())
   await page.clock.install()
   await page.clock.fastForward(baseline+125000)
+  if(game.slug==='marble-bowling'){
+    const lanes=page.locator('.bowling-boards [role=group]')
+    for(let ball=0;ball<12;ball++){
+      for(const lane of await lanes.all())await lane.press('Space')
+      await page.clock.fastForward(1450)
+    }
+  }
   const result=page.locator('[role=dialog]').filter({has:page.getByRole('button',{name:/again|replay|retry/i})})
   await expect(result).toBeVisible({timeout:7000})
   const summary=await result.innerText()

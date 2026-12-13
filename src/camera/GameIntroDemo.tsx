@@ -20,7 +20,7 @@ const demos:Record<string,{video:string;instruction:string}>={
  ...(import.meta.env.DEV ? {jenga:{video:'/src/assets/intros/jenga.mp4',instruction:'Hold on a lower block, then slide your hand sideways to pull. Hold over a top slot to stack it. Keep the tower balanced!'},
  'floor-is-lava':{video:'/src/assets/intros/floor-is-lava.mp4',instruction:'Keep both feet in view. Step onto the grass before the island disappears and the lava arrives!'}} : {}),
  'shadow-snap':{video:snap,instruction:'Step back until your whole body fits. Fill the cutout and tuck in any red edges before the shutter clicks.'},
- 'marble-bowling':{video:marble,instruction:'Sweep one hand up toward the pins to roll. Each pin scores 1. Clear a fresh rack in one roll for a +3 strike!'},
+ 'marble-bowling':{video:marble,instruction:'Sweep up toward the pins. Bowl ten frames with up to two balls each. A strike adds your next two balls, a spare adds your next one. Earn bonus balls in frame ten!'},
  'moon-gate-run':{video:gateRun,instruction:'Your ninja runs automatically. Keep your hips in view and jump onto crates and bridges. Swat the ninjas on screen, then defeat Thunder Oni! You can also use the Jump and Swat buttons.'},
  'kangaroo-race':{video:race,instruction:'Your kangaroo runs automatically. Keep your hips in view and jump over obstacles!'},
  'goalkeeper':{video:keeper,instruction:'Watch the footballer above. React to the shot and block the ball below with your hands or body!'},

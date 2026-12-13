@@ -4,17 +4,19 @@ import {bowlingSweep,isValidSwipe} from '../../input/HandSwipe'
 import type {MotionInputEvent} from '../../input/MotionProcessor'
 import type {PlayerCount,PlayerId} from '../../input/PlayerZoneMapper'
 
-export const ROLLS = 3
+export const FRAMES = 10
 export const FLIGHT_MS = 740
-export const STRIKE_BONUS = 3
 const RESET_MS = 1350
 // Coordinates match the illustrated lane. A throw starts at (50,107) and ends at y=17.
 export const bowlX = (aim:number, progress:number) => 50 + aim * progress
 export const bowlY = (progress:number) => 107 - 90 * progress
 type Pin = {x:number;y:number;down:boolean}
 type Shot = {aim:number;start:number;hits:number[];scored:boolean}
-type Lane = {id:PlayerId;rolls:number;rack:number;rackThrows:number;pins:Pin[];shot:Shot|null;readyAt:number;
-  aim:number;knocked:number;strikes:number;feedback:string}
+type Lane = {
+  id:PlayerId; rolls:number; frame:number; ball:number; bonuses:number[]; firstBall:number
+  pins:Pin[]; shot:Shot|null; readyAt:number; done:boolean
+  aim:number; knocked:number; strikes:number; spares:number; feedback:string
+}
 
 export function sweepAim(dx:number,rise:number){
   if(!Number.isFinite(dx)||!Number.isFinite(rise)||rise<.065||Math.abs(dx)>rise*1.7)return null
@@ -23,13 +25,15 @@ export function sweepAim(dx:number,rise:number){
 
 export function bowlingRack(rack:number,pressure:number,seed:number):Pin[] {
   const side=(seed+rack)%2===0?1:-1
-  const spread=7+5*pressure
-  const offset=rack===0?0:side*(7+6*pressure)
-  const positions=[[0,43],[-spread,35],[spread,35]]
-  if(pressure>=.25) positions.push([side*(spread+6),27])
-  if(pressure>=.55) positions.push([-side*(spread+7),27])
-  if(pressure>=.75 && rack%2===1) positions[0][0]+=side*7
-  return positions.map(([x,y])=>({x:50+offset+x,y,down:false}))
+  const spacing=11+4*pressure
+  const center=50+(rack===0?0:side*5*pressure)
+  const pins:Pin[]=[]
+  for(let row=0;row<4;row++){
+    for(let col=0;col<=row;col++){
+      pins.push({x:center+(col-row/2)*spacing,y:47-row*7,down:false})
+    }
+  }
+  return pins
 }
 
 // Sweep the ball through the rack, then propagate impacts into nearby pins behind it.
@@ -59,14 +63,13 @@ export class BowlingModel {
   private seed=0
   private now=0
   private go=0
-  private end=0
   private pressure:number
   readonly hitRadius:number
 
   constructor(players:PlayerCount,pressure=0,private random=Math.random){
     this.pressure=Math.max(0,Math.min(1,pressure))
     this.hitRadius=8.5-1.8*this.pressure
-    this.session=new GameSession({playerCount:players,roundDurationMs:30000})
+    this.session=new GameSession({playerCount:players,roundDurationMs:null})
   }
 
   start(time:number){
@@ -74,19 +77,17 @@ export class BowlingModel {
     this.clock.reset(time)
     this.now=time
     this.go=time+state.countdownRemainingMs
-    this.end=this.go+state.roundRemainingMs
     this.seed=Math.floor(this.random()*2)
-    this.lanes=state.scores.map(({playerId:id})=>({id,rolls:0,rack:0,rackThrows:0,
+    this.lanes=state.scores.map(({playerId:id})=>({id,rolls:0,frame:1,ball:1,bonuses:[],firstBall:0,done:false,
       pins:bowlingRack(0,this.pressure,this.seed),shot:null,readyAt:this.go,aim:0,
-      knocked:0,strikes:0,feedback:'Sweep up to roll'}))
+      knocked:0,strikes:0,spares:0,feedback:'Sweep up to roll'}))
     return this.snapshot()
   }
 
   private advance(time:number){
     if(!Number.isFinite(time)||this.clock.paused||this.session.getSnapshot().phase==='results')return
     this.now=Math.max(this.now,this.clock.time(time))
-    // A marble released just before the horn still gets its full flight.
-    const state=this.session.update(Math.min(this.now,this.end-1))
+    const state=this.session.update(this.now)
     if(state.phase!=='playing')return
     for(const lane of this.lanes){
       const shot=lane.shot
@@ -96,37 +97,44 @@ export class BowlingModel {
         if(at>age||lane.pins[i].down)return
         lane.pins[i].down=true
         lane.knocked++
-        this.session.awardScore(lane.id,1)
       })
       if(age>=FLIGHT_MS&&!shot.scored){
         shot.scored=true
         const hits=shot.hits.filter(Number.isFinite).length
         const cleared=lane.pins.every(p=>p.down)
-        if(cleared && lane.rackThrows===1){
-          this.session.awardScore(lane.id,STRIKE_BONUS)
-          lane.strikes++
-          lane.feedback='Strike! +3 bonus'
-        }else lane.feedback=cleared?'Rack cleared!':hits?`+${hits} · ${lane.pins.filter(p=>!p.down).length} left`:'Miss!'
+        const strike=hits===10
+        this.session.awardScore(lane.id,hits*(1+lane.bonuses.length))
+        lane.bonuses=lane.bonuses.map(remaining=>remaining-1).filter(remaining=>remaining>0)
+        if(lane.ball===1)lane.firstBall=hits
+        if(strike)lane.strikes++
+        else if(cleared)lane.spares++
+        if(lane.frame<FRAMES && cleared)lane.bonuses.push(strike?2:1)
+        lane.feedback=strike?'Strike!':cleared?'Spare!':hits?`${hits} ${hits===1?'pin':'pins'}`:'Miss!'
       }
       if(age>=RESET_MS){
         lane.shot=null
-        if(lane.rolls<ROLLS && lane.pins.every(p=>p.down)){
-          lane.rack++
-          lane.rackThrows=0
-          lane.pins=bowlingRack(lane.rack,this.pressure,this.seed)
+        const cleared=lane.pins.every(p=>p.down)
+        const frameOver=lane.frame<FRAMES
+          ? cleared || lane.ball===2
+          : lane.ball===3 || (lane.ball===2 && lane.firstBall<10 && !cleared)
+        if(frameOver && lane.frame===FRAMES){
+          lane.done=true
+          continue
         }
+        if(frameOver){
+          lane.frame++
+          lane.ball=1
+        }else lane.ball++
+        if(frameOver || cleared)lane.pins=bowlingRack(lane.frame-1,this.pressure,this.seed)
       }
     }
-    const finished=this.lanes.every(lane=>lane.rolls===ROLLS&&!lane.shot)
-    if(finished || (this.now>=this.end && this.lanes.every(lane=>!lane.shot||lane.shot.scored))){
-      this.session.finish(Math.min(this.now,this.end-1))
-    }
+    if(this.lanes.every(lane=>lane.done))this.session.finish(this.now)
   }
 
   private available(id:PlayerId,time:number){
     this.advance(time)
     const lane=this.lanes[id-1]
-    if(!lane||this.session.getSnapshot().phase!=='playing'||this.now>=this.end||lane.rolls>=ROLLS||lane.shot)return
+    if(!lane||this.session.getSnapshot().phase!=='playing'||lane.done||lane.shot)return
     return lane
   }
   aim(id:PlayerId,change:number,time:number){
@@ -138,7 +146,6 @@ export class BowlingModel {
     if(!lane||!this.clock.accepts(capture)||this.clock.time(capture)<lane.readyAt)return
     lane.aim=Math.max(-49,Math.min(49,aim??lane.aim))
     lane.rolls++
-    lane.rackThrows++
     lane.shot={aim:lane.aim,start:this.now,hits:impactTimes(lane.pins,lane.aim,this.hitRadius),scored:false}
     lane.feedback='Rolling…'
     lane.readyAt=this.now+RESET_MS
@@ -154,7 +161,7 @@ export class BowlingModel {
   pause(time:number){
     this.advance(time)
     if(['playing','countdown'].includes(this.session.getSnapshot().phase)){
-      this.session.pause(Math.min(this.now,this.end-1))
+      this.session.pause(this.now)
       this.clock.pause(time)
     }
     return this.snapshot()
@@ -162,7 +169,7 @@ export class BowlingModel {
   resume(time:number){
     if(this.clock.paused){
       this.clock.resume(time)
-      this.session.resume(Math.min(this.now,this.end-1))
+      this.session.resume(this.now)
     }
     return this.snapshot()
   }

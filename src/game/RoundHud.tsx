@@ -20,12 +20,12 @@ export function RoundHud({ title, titleId, snapshot, onExit, exitRef, scoreLabel
         <div key={playerId}><dt>P{playerId}</dt><dd>{score}</dd></div>
       )}
     </dl>
-    <dl className="round-hud__clock" data-ending={seconds <= 10}>
+    {Number.isFinite(seconds) && <dl className="round-hud__clock" data-ending={seconds <= 10}>
       <div>
         <dt><span className="sr-only">Time remaining</span><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg></dt>
         <dd>{seconds}s</dd>
       </div>
-    </dl>
+    </dl>}
     <button type="button" ref={exitRef} className="round-hud__exit" onClick={onExit} aria-label="Exit game" title="Exit game">
       <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 4.5 10 11m0-11-10 11"/></svg>
     </button>

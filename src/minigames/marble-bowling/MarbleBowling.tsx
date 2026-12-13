@@ -8,7 +8,7 @@ import {RoundHud} from '../../game/RoundHud'
 import {useRoundRecovery,type RoundRecoveryProps} from '../../game/useRoundRecovery'
 import type {MotionInputEvent} from '../../input/MotionProcessor'
 import type {PlayerCount,PlayerId} from '../../input/PlayerZoneMapper'
-import {BowlingModel,bowlX,bowlY,ROLLS,sweepAim} from './BowlingModel'
+import {BowlingModel,bowlX,bowlY,FRAMES,sweepAim} from './BowlingModel'
 import './bowling.css'
 
 const colors=['#70d5db','#ff9fb3','#c1a8ef','#a2d99f']
@@ -48,11 +48,12 @@ export function MarbleBowling({playerCount,inputEvents,manual,onExit,externalPau
     <RoundHud title="Marble Bowling" snapshot={snap} onExit={onExit} exitRef={recovery.exitButtonRef}/>
     <GameFeedback snapshot={snap} scoreFeedback={false}/>
     <div className="bowling-boards">{snap.lanes.map(lane=>{
-      const done=lane.rolls===ROLLS&&!lane.shot
-      const message=done?'All rolls played':lane.shot?lane.feedback:lane.rolls===0?'Sweep up ↑':'Roll again ↑'
+      const done=lane.done
+      const score=snap.scores[lane.id-1].score
+      const message=done?'Game complete':lane.shot?lane.feedback:lane.rolls===0?'Sweep up ↑':'Roll again ↑'
       return <section key={lane.id}><div role="group" tabIndex={0} aria-label={`Player ${lane.id} Marble Bowling play area`}
         aria-description="Sweep or drag upward toward the pins. Keyboard: left and right to aim, space to roll."
-        data-rolls={lane.rolls} data-score={snap.scores[lane.id-1].score}
+        data-rolls={lane.rolls} data-score={score}
         onKeyDown={e=>{
           if(!['ArrowLeft','ArrowRight',' ','Enter','ArrowUp'].includes(e.key))return
           e.preventDefault()
@@ -95,7 +96,10 @@ export function MarbleBowling({playerCount,inputEvents,manual,onExit,externalPau
             <path d="M-3 2 Q2 0 2 -4 M-2 -2 l.8 -.7" stroke="#fff8dc" strokeWidth="1.1" fill="none"/>
           </g>}
         </svg>
-        <div className="bowling-label"><small>P{lane.id} · Roll {Math.min(ROLLS,lane.rolls+(lane.shot?0:1))}/{ROLLS}</small>
+        <div className="bowling-score" aria-label={`Player ${lane.id} score: ${score}`}>
+          <small>P{lane.id} score</small><strong>{score}</strong>
+        </div>
+        <div className="bowling-label"><small>Frame {lane.frame}/{FRAMES} · Ball {lane.ball}</small>
           <strong aria-live="polite">{message}</strong></div>
       </div></section>
     })}</div>
@@ -104,7 +108,7 @@ export function MarbleBowling({playerCount,inputEvents,manual,onExit,externalPau
     {recovery.pauseDialog}
     {snap.phase==='results'&&<div role="dialog" aria-label="Marble Bowling results" className="battle-results">
       <h2 ref={recovery.resultsHeading} tabIndex={-1}>{playerCount===1?'Final frame':leaders.length>1?'Tied game!':`Player ${leaders[0].playerId} wins!`}</h2>
-      {snap.lanes.map(l=><p key={l.id}>P{l.id} · {snap.scores[l.id-1].score} pts · {l.knocked} {l.knocked===1?'pin':'pins'} · {l.strikes} {l.strikes===1?'strike':'strikes'} · {l.rolls}/{ROLLS} rolls</p>)}
+      {snap.lanes.map(l=><p key={l.id}>P{l.id} · {snap.scores[l.id-1].score} pts · {l.knocked} {l.knocked===1?'pin':'pins'} · {l.strikes} {l.strikes===1?'strike':'strikes'} · {l.spares} {l.spares===1?'spare':'spares'} · {l.rolls} balls</p>)}
       <ChallengeResult scores={snap.scores}/>
       <div className="result-actions"><button className="crayon-button" onClick={()=>setSnap(model.start(performance.now()))}>Play again</button>
         <button className="crayon-button" onClick={onExit}>Back to games</button></div>
