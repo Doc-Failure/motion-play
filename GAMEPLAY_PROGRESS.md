@@ -75,3 +75,7 @@ The 623,848-byte runtime animation artwork is included in the offline cache. Sev
 ## Puddle Crossing
 
 The original Kimi WebBridge duckling and vehicle art appears in the movement lesson and four-player road crossing. Fresh owner-specific swipes move one tile, and each banked row scores once. The pond awards a point per remaining heart. Two-player Chromium collection tests exercised Puddle Crossing, the longer Marble Bowling game and the Balloon Panic workshop.
+
+## Moon Gate Run campaign routes
+
+The five courses combine 7, 8, 9, 10 and 12 sections. The map reference was the SuperTux Team’s “Welcome to Antarctica” in version 0.6.3. Its map introduces moves early, places a reset point partway through, puts running jumps later and hides a secret near the exit. Moon Gate follows that order with training encounters, a healing shrine, raised bridge and crate sequences, and an optional high lantern before Thunder Oni. Enemy coordinates, platform geometry and route artwork belong to Moon Gate Run. [Reference level file](https://github.com/SuperTux/supertux/blob/v0.6.3/data/levels/world1/welcome_antarctica.stl)

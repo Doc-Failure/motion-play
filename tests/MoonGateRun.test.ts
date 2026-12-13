@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MoonGateModel } from '../src/minigames/moon-gate-run/MoonGateModel'
-import { GATE_DISTANCE, platforms } from '../src/minigames/moon-gate-run/course'
+import { courseFor } from '../src/minigames/moon-gate-run/course'
+import {scoreGoal} from '../src/game/arcade'
 import type { MotionInputEvent } from '../src/input/MotionProcessor'
 import type { PlayerId } from '../src/input/PlayerZoneMapper'
 
@@ -11,7 +12,8 @@ describe('Moon Gate Run', () => {
   it('uses fresh, player-owned torso rise for a jump that lands on the crate then steps off', () => {
     const m = new MoonGateModel(2, .8)
     m.start(0)
-    const edge = 3000 + platforms[0].start/.00021
+    const {platforms,pace} = m.course
+    const edge = 3000 + platforms[0].start/pace
     m.input(sample(edge-340,'BODY_MOVE',.5,.60))
     m.input(sample(edge-280,'BODY_MOVE',.5,.54))
     expect(m.update(edge+1).runners[0].height).toBeGreaterThan(platforms[0].height)
@@ -45,27 +47,61 @@ describe('Moon Gate Run', () => {
     expect(m.input(sample(3530,'MOTION_HIT',f.x,f.y)).scores[0].score).toBe(0)
     expect(m.input(sample(3630,'MOTION_HIT',f.x,f.y)).scores[0].score).toBe(10)
   })
-  it.each([1,5])('scrolls to a persistent boss and requires a victory for level %i qualification', level => {
+  it.each([1,2,3,4,5])('scrolls to a persistent boss and requires a victory for level %i qualification', level => {
     const m = new MoonGateModel(4,.45,level)
     m.start(0)
     let s=m.update(3000)
     let bossHits=0
-    for(let t=3100;t<62000 && s.phase==='playing';t+=100){
+    const threshold=scoreGoal('moon-gate-run',level)
+    const maxTrailScore=m.course.platforms.length*5+m.course.encounters.length*10+15
+    expect(maxTrailScore).toBeLessThan(threshold)
+    for(let t=3100;t<3000+m.course.duration && s.phase==='playing';t+=100){
       s=m.update(t)
+      if(m.course.platforms.some(p=>p.start>s.distance && p.start-s.distance<m.course.pace*400))m.jump(1,t)
+      if(Math.abs(s.distance-m.course.lantern)<.18 && s.runners[0].grounded)m.jump(1,t)
       const f=s.foe
       if(!f)continue
       if(f.boss){
-        expect(s.distance).toBe(GATE_DISTANCE)
+        expect(s.distance).toBe(m.course.distance)
         if(t%300!==0)continue
         if (s.runners[0].hp>0) bossHits++
       }
       s=m.input(sample(t,'MOTION_HIT',f.x,f.y))
     }
     expect(s.phase).toBe('results')
-    expect(s.runners[0].won).toBe(true)
+    expect(s.runners[0]).toMatchObject({won:true,rested:true,lantern:true})
+    expect(s.scores[0].score).toBeGreaterThanOrEqual(threshold)
     expect(bossHits).toBe(8+(level-1)*2)
     expect(s.runners.slice(1).every(p=>!p.won && !p.life)).toBe(true)
-    expect(m.start(65000).runners[0]).toMatchObject({life:6,won:false,cleared:0})
+    expect(m.start(4000+m.course.duration).runners[0]).toMatchObject({life:6,won:false,cleared:0})
+  })
+  it('restores three missing hearts once at the shrine and keeps knocked-out teammates out',()=>{
+    const m=new MoonGateModel(2,.8)
+    m.start(0)
+    const first=m.course.platforms.slice(0,3)
+    const arrival=3000+m.course.shrine/m.course.pace
+    for(let t=3000;t<arrival;t+=80){
+      const s=m.update(t)
+      if(s.foe)m.input(sample(t,'MOTION_HIT',s.foe.x,s.foe.y))
+      if(m.course.platforms.some(p=>!first.includes(p) && p.start>s.distance && p.start-s.distance<m.course.pace*410))m.jump(1,t)
+    }
+    const before=m.update(arrival-1)
+    expect(before.runners[0]).toMatchObject({life:3,rested:false})
+    expect(m.update(arrival+40).runners.map(r=>r.life)).toEqual([6,0])
+    expect(m.update(arrival+250).runners[1].rested).toBe(false)
+  })
+  it('gives each level a longer journey and leaves thirty seconds for the boss',()=>{
+    const courses=[1,2,3,4,5].map(courseFor)
+    let previous=120000
+    for(const c of courses){
+      expect(c.gateTime).toBeGreaterThan(previous)
+      expect(c.duration-c.gateTime).toBeGreaterThanOrEqual(30000)
+      expect(c.shrine/c.distance).toBeGreaterThan(.48)
+      expect(c.shrine/c.distance).toBeLessThan(.65)
+      expect(c.lantern).toBeGreaterThan(c.shrine)
+      expect(c.stages[c.stageAt(c.distance)].name).toBe('Moon Gate Approach')
+      previous=c.gateTime
+    }
   })
   it('ends a missed run without automatically clearing the gate',()=>{
     const m=new MoonGateModel(1,1.6);m.start(0)

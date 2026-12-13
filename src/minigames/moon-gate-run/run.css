@@ -25,3 +25,7 @@
   .camera-play .gate-run :is(.round-hud,.game-tools,.gate-jump) { position:fixed; }
   .gate-jump { bottom:22%; }
 }
+
+.gate-shrine,.gate-lantern {position:absolute;translate:-50% 0;pointer-events:none}
+.gate-shrine {bottom:14%;padding:.2em .4em;border:2px solid #633b31;border-radius:.3em;background:#ffe8b7;color:#9b323c;font-weight:bold}
+.gate-lantern {bottom:45%;width:min(7%,5cqh);height:auto}

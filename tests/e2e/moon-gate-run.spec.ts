@@ -62,13 +62,17 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
   await expect(page.getByRole('dialog',{name:'Moon Gate Run paused'})).toBeVisible()
   await expect(page.locator('.round-hud__clock dd')).toHaveText(remaining!)
   await page.getByRole('button',{name:'Resume round'}).click()
-  for(let n=0;n<120;n++){
+  const stages=new Set<string>()
+  for(let n=0;n<750;n++){
     if(await page.getByRole('dialog',{name:'Moon Gate Run results'}).count())break
-    await page.locator('.gate-foe:enabled').evaluateAll(buttons=>buttons.forEach(b=>(b as HTMLButtonElement).click()))
-    if(n===36)await page.screenshot({path:test.info().outputPath('river.png')})
-    if(n===101)await page.screenshot({path:test.info().outputPath('boss.png')})
-    await page.clock.fastForward(300)
+    const stage=await page.locator('.gate-route strong').textContent()
+    stages.add(stage!)
+    await page.locator('.gate-foe:enabled,.gate-jump:enabled').evaluateAll(buttons=>buttons.forEach(b=>{
+      if(b.classList.contains('gate-foe') || b.textContent?.includes('!'))(b as HTMLButtonElement).click()
+    }))
+    await page.clock.fastForward(220)
   }
+  expect(stages.size).toBe(8)
   await expect(page.getByRole('heading',{name:'Moon Gate cleared!'})).toBeVisible()
   await expect(page.locator('.battle-results p').filter({hasText:'Thunder Oni defeated'})).toHaveCount(4)
   await page.getByRole('button',{name:'Play again',exact:true}).click()
@@ -100,8 +104,10 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
   await expect(page.locator('[data-sprite="hit-burst"]')).toBeVisible()
   await page.screenshot({path:test.info().outputPath('drawn-swat.png')})
   const boss=page.locator('.gate-foe[data-boss=true]:enabled')
-  for(let n=0;n<125 && !await boss.count();n++){
-    await page.locator('.gate-foe:enabled').evaluateAll(nodes=>nodes.forEach(node=>(node as HTMLButtonElement).click()))
+  for(let n=0;n<720 && !await boss.count();n++){
+    await page.locator('.gate-foe:enabled,.gate-jump:enabled').evaluateAll(nodes=>nodes.forEach(node=>{
+      if(node.classList.contains('gate-foe') || node.textContent?.includes('!'))(node as HTMLButtonElement).click()
+    }))
     await page.clock.fastForward(260)
   }
   await expect(boss).toBeVisible()

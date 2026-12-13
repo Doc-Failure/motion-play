@@ -1,10 +1,13 @@
 import {describe,expect,it} from 'vitest'
 import {enemyCel, runnerCel} from '../src/minigames/moon-gate-run/animation'
-import {foeAt, GATE_DISTANCE, platforms} from '../src/minigames/moon-gate-run/course'
+import {foeAt, courseFor} from '../src/minigames/moon-gate-run/course'
 import {FINALE_MS, MoonGateModel} from '../src/minigames/moon-gate-run/MoonGateModel'
 
-const gateTime=GATE_DISTANCE/.00021
-const enemy=(p:number,boss=false)=>foeAt(boss?GATE_DISTANCE:.12+p*.93,boss?gateTime+p*3400:1000,gateTime,1.6,1)!
+const course=courseFor(1)
+const enemy=(p:number,boss=false)=>foeAt(course,boss?course.distance:.12+p*.93,boss?course.gateTime+p*3400:1000,1.6,1)!
+function jumpOnCourse(m:MoonGateModel,time:number){
+  if(m.course.platforms.some(p=>p.start>m.distance && p.start-m.distance<m.course.pace*430))m.jump(1,time)
+}
 describe('Moon Gate sprite playback',()=>{
   it('alternates six distinct stride cells and shows the planted guard when scrolling stops',()=>{
     const m=new MoonGateModel(1,1.6),r=m.start(0).runners[0]
@@ -19,7 +22,7 @@ describe('Moon Gate sprite playback',()=>{
     let s=m.input({playerId:1,kind:'MOTION_HIT',x:.01,y:.01,confidence:1,timestamp:3800})
     expect(runnerCel(s.runners[0],s.elapsed,-1,false).action).toBe('air-swat')
     expect(s.scores[0].score).toBe(0)
-    s=m.update(3000+platforms[0].start/.00021+32)
+    s=m.update(3000+course.platforms[0].start/course.pace+32)
     expect(runnerCel(s.runners[0],s.elapsed,-1,false).action).toBe('scramble')
     expect(s.runners[0].rewardAt).toBeLessThan(0)
   })
@@ -35,23 +38,25 @@ describe('Moon Gate sprite playback',()=>{
   })
   it('lets a winning blow before the buzzer finish its collapse at zero on the clock',()=>{
     const m=new MoonGateModel(1,1.6);m.start(0)
-    for(let time=3040;time<62960;time+=40){
+    const end=3000+m.course.duration
+    for(let time=3040;time<end-40;time+=40){
       const s=m.update(time),f=s.foe
+      jumpOnCourse(m,time)
       if(!f)continue
       if(f.boss && f.progress>.60 && f.progress<.62)m.jump(1,time)
       if(!f.boss || s.runners[0].hp>1)m.input({playerId:1,kind:'MOTION_HIT',x:f.x,y:f.y,confidence:1,timestamp:time})
     }
-    const f=m.update(62960).foe!
-    const s=m.input({playerId:1,kind:'MOTION_HIT',x:f.x,y:f.y,confidence:1,timestamp:62960})
+    const f=m.update(end-40).foe!
+    const s=m.input({playerId:1,kind:'MOTION_HIT',x:f.x,y:f.y,confidence:1,timestamp:end-40})
     expect(s.runners[0].won).toBe(true)
-    expect(m.update(63100)).toMatchObject({phase:'playing',roundRemainingMs:0})
-    expect(m.update(64300).phase).toBe('results')
+    expect(m.update(end+100)).toMatchObject({phase:'playing',roundRemainingMs:0})
+    expect(m.update(end+1300).phase).toBe('results')
   })
   it('holds the fallen boss in the lane, freezes its collapse on pause and plays victory before results',()=>{
     const m=new MoonGateModel(1,1.6);m.start(0)
     let s=m.update(3000),now=3000
-    while(!s.runners[0].won && now<60000){
-      now+=250;s=m.update(now)
+    while(!s.runners[0].won && now<3000+m.course.duration){
+      now+=200;s=m.update(now);jumpOnCourse(m,now)
       if(s.foe)s=m.input({playerId:1,kind:'MOTION_HIT',x:s.foe.x,y:s.foe.y,confidence:1,timestamp:now})
     }
     const r=s.runners[0],fallen=r.fallen!

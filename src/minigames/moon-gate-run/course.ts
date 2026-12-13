@@ -3,22 +3,59 @@ import { dojoRank } from '../ninja-training/dojoRanks'
 /** Horizontal distances are measured in lane widths. Heights are fractions of the full camera frame. */
 export const RUNNER_X = .20
 export const FLOOR = .86
-export const GATE_DISTANCE = 6.4
-export const platforms = [
-  { start: .94, width: .19, height: .10, art: 'crate' },
-  { start: 2.28, width: .46, height: .12, art: 'bridge' },
-  { start: 3.48, width: .22, height: .14, art: 'crate' },
-  { start: 4.8, width: .48, height: .13, art: 'bridge' },
+type Platform = { start:number; width:number; height:number; art:'crate'|'bridge' }
+const crate = (start:number, width=.21, height=.10):Platform => ({ start,width,height,art:'crate' })
+const bridge = (start:number, width=.50, height=.12):Platform => ({ start,width,height,art:'bridge' })
+const guard = (at:number, rank:number) => ({ at,rank })
+
+type Section = { name:string; tile:number; platforms:Platform[]; guards:ReturnType<typeof guard>[] }
+const sections = {
+  trail: {name:'Bamboo Trail',tile:0, platforms:[crate(.94,.19),bridge(2.78)], guards:[guard(.12,2),guard(1.68,3)]},
+  mill: {name:'Mill Steps',tile:0, platforms:[crate(.55),crate(1.22,.31,.14),bridge(2.69)], guards:[guard(1.70,2),guard(3,3)]},
+  ford: {name:'River Crossing',tile:1, platforms:[bridge(.73,.65),bridge(2.37,.64,.14)], guards:[guard(.08,3),guard(1.62,2)]},
+  grove: {name:'Cedar Grove',tile:0, platforms:[crate(1.43,.34),crate(2.58,.22,.15)], guards:[guard(.21,2),guard(1.71,4),guard(2.99,3)]},
+  falls: {name:'Waterfall Steps',tile:1, platforms:[bridge(.42,.64),crate(1.56,.25,.16),bridge(2.47,.74)], guards:[guard(.91,3),guard(2.87,4)]},
+  shrine: {name:'Wayside Shrine',tile:0, platforms:[bridge(2.19,.58)], guards:[guard(2.86,2)]},
+  ridge: {name:'Stone Ridge',tile:2, platforms:[crate(.61,.32,.14),crate(1.42,.23,.17),bridge(2.84,.61)], guards:[guard(.19,4),guard(2.10,3)]},
+  cranes: {name:'Crane Causeway',tile:1, platforms:[bridge(.51,.91),bridge(2.14,.86,.16)], guards:[guard(.08,4),guard(1.54,5),guard(2.93,2)]},
+  market: {name:'Lantern Market',tile:0, platforms:[crate(.55,.38),bridge(1.66,.47),crate(2.86,.31,.15)], guards:[guard(.91,2),guard(2.40,5)]},
+  pass: {name:'Wind Pass',tile:2, platforms:[bridge(.60,.54),crate(1.62,.39,.17),crate(2.66,.32,.13)], guards:[guard(.22,5),guard(1.85,4)]},
+  lantern: {name:'Hidden Lantern Walk',tile:1, platforms:[bridge(.65,.67),crate(2.13,.53,.15)], guards:[guard(.20,3),guard(2.88,5)]},
+  gate: {name:'Moon Gate Approach',tile:2, platforms:[crate(.86,.27,.15),bridge(2.01,.71,.14)], guards:[guard(.22,4),guard(2.64,5)]},
+} satisfies Record<string,Section>
+
+// Four lane widths per section. The middle shrine gives a quiet stretch;
+// the elevated lantern and the gate approach always finish the route.
+const routes: (keyof typeof sections)[][] = [
+  ['trail','mill','ford','grove','shrine','lantern','gate'],
+  ['trail','ford','grove','falls','shrine','ridge','lantern','gate'],
+  ['trail','market','mill','ford','ridge','shrine','cranes','lantern','gate'],
+  ['trail','grove','falls','market','cranes','shrine','mill','pass','lantern','gate'],
+  ['trail','mill','ford','grove','ridge','market','shrine','falls','cranes','pass','lantern','gate'],
 ]
-export const encounters = [
-  { at: .12, rank: 2 }, { at: 1.38, rank: 3 }, { at: 2.82, rank: 2 },
-  { at: 3.89, rank: 4 }, { at: 5.46, rank: 5 },
-]
-export function location(distance: number) {
-  return distance < 2 ? 'Bamboo Trail' : distance < 4.55 ? 'River Crossing' : 'Moon Gate'
+const SECTION_WIDTH = 4
+export function courseFor(level:number) {
+  const route=routes[Math.min(routes.length,Math.max(1,level))-1]
+  const stages=route.map(key=>sections[key])
+  const distance=stages.length*SECTION_WIDTH
+  const pace=.00021*(1+(Math.min(5,Math.max(1,level))-1)*.065)
+  const gateTime=distance/pace
+  return {
+    distance, pace, gateTime, duration:Math.ceil(gateTime/1000)*1000+30000,
+    platforms:stages.flatMap((s,i)=>s.platforms.map(p=>({...p,start:i*SECTION_WIDTH+p.start}))),
+    encounters:stages.flatMap((s,i)=>s.guards.map(g=>({...g,at:i*SECTION_WIDTH+g.at}))),
+    shrine:route.indexOf('shrine')*SECTION_WIDTH+.45,
+    lantern:route.indexOf('lantern')*SECTION_WIDTH+2.49,
+    stages, stageAt:(at:number)=>Math.min(stages.length-1,Math.floor(at/SECTION_WIDTH)),
+    landmarks:stages.flatMap((s,i)=>[.36,1.93,3.38].map(offset=>({
+      at:i*SECTION_WIDTH+offset,art:s.tile===1?'river' as const:'bamboo' as const,
+    }))),
+  }
 }
-export function foeAt(distance: number, elapsed: number, gateTime: number, aspect: number, level: number) {
-  const boss = distance >= GATE_DISTANCE
+export type Course = ReturnType<typeof courseFor>
+export function foeAt(course:Course, distance:number, elapsed:number, aspect:number, level:number) {
+  const {encounters, gateTime} = course
+  const boss = distance >= course.distance
   const index = boss ? encounters.length : encounters.findIndex(e => distance >= e.at && distance < e.at + .93)
   if (index < 0) return null
   const rank = dojoRank(boss ? 6 : encounters[index].rank)
@@ -33,7 +70,7 @@ export function foeAt(distance: number, elapsed: number, gateTime: number, aspec
   const x = boss ? .68 - .47 * charge : progress < .88 ? .94 - progress * .84 : .20 - (progress-.88)*2.3
   const y = FLOOR - ry - Math.sin(Math.PI * flight) * (boss ? .19 : .24)
   return { index, boss, rank: rank.slug, name: rank.name, maxHp: boss ? 8 + Math.min(level-1,4)*2 : Math.ceil(rank.hits/2),
-    x, y, rx, ry, progress, age, flight, encounterMs: .93 * gateTime / GATE_DISTANCE, charge: boss ? Math.floor(age / 3400) : index,
+    x, y, rx, ry, progress, age, flight, encounterMs: .93 / course.pace, charge: boss ? Math.floor(age / 3400) : index,
     threatens: boss ? progress >= .70 && progress <= .78 : progress >= .88 }
 }
 export type Foe = NonNullable<ReturnType<typeof foeAt>>

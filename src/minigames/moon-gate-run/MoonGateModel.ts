@@ -3,9 +3,8 @@ import { GameSession } from '../../game/GameSession'
 import { PauseClock } from '../../game/PauseClock'
 import type { MotionInputEvent } from '../../input/MotionProcessor'
 import type { PlayerCount, PlayerId } from '../../input/PlayerZoneMapper'
-import { foeAt, GATE_DISTANCE, platforms, type Foe } from './course'
+import { courseFor, foeAt, type Course, type Foe } from './course'
 
-const ROUND_MS = 60000
 export const FINALE_MS = 1300
 export interface Runner {
   id: PlayerId
@@ -15,6 +14,8 @@ export interface Runner {
   grounded: boolean
   obstacle: number
   landedOn: number
+  lantern: boolean
+  rested: boolean
   cleared: number
   enemy: number
   hp: number
@@ -41,18 +42,16 @@ export class MoonGateModel {
   private runners: Runner[] = []
   private torso = new Map<PlayerId, Torso>()
   private lastEvent = new Map<string, number>()
-  private pace: number
-  private gateTime: number
+  readonly course: Course
 
   constructor(players: PlayerCount, private aspect: number, private level = 1) {
-    this.session = new GameSession({ playerCount: players, roundDurationMs: ROUND_MS + FINALE_MS + 16 })
-    this.pace = .00021 * (1 + Math.min(4, level - 1) * .065)
-    this.gateTime = GATE_DISTANCE / this.pace
+    this.course = courseFor(level)
+    this.session = new GameSession({ playerCount: players, roundDurationMs: this.course.duration + FINALE_MS + 16 })
   }
   setAspect(aspect: number) { if (aspect > 0) this.aspect = aspect }
-  get distance() { return Math.min(GATE_DISTANCE, this.elapsed * this.pace) }
+  get distance() { return Math.min(this.course.distance, this.elapsed * this.course.pace) }
   private foe(elapsed = this.elapsed) {
-    return foeAt(Math.min(GATE_DISTANCE, elapsed * this.pace), elapsed, this.gateTime, this.aspect, this.level)
+    return foeAt(this.course, Math.min(this.course.distance, elapsed * this.course.pace), elapsed, this.aspect, this.level)
   }
   start(time: number) {
     const s = this.session.start(time)
@@ -62,7 +61,7 @@ export class MoonGateModel {
     this.elapsed = 0
     this.torso.clear()
     this.lastEvent.clear()
-    this.runners = s.scores.map(p => ({ id: p.playerId, life: 6, height: 0, speedY: 0, grounded: true,
+    this.runners = s.scores.map(p => ({ id: p.playerId, life: 6, lantern:false, rested:false, height: 0, speedY: 0, grounded: true,
       obstacle: -1, landedOn: -1, cleared: 0, enemy: -1, hp: 0, contact: -1, hitAt: -1000, hurtAt: -2000, jumpAt: -2000, landAt: -2000, rewardAt: -2000, bumpAt: -2000,
       swingAt: -2000, airSwing: false, fallen: null, won: false }))
     return this.snapshot()
@@ -70,13 +69,13 @@ export class MoonGateModel {
   update(time: number) {
     if (this.clock.paused || !Number.isFinite(time) || this.session.getSnapshot().phase === 'results') return this.snapshot()
     this.now = Math.max(this.now, this.clock.time(time))
-    const target = Math.min(ROUND_MS + FINALE_MS, this.now - this.begins)
+    const target = Math.min(this.course.duration + FINALE_MS, this.now - this.begins)
     while (this.elapsed + 16 <= target) {
       this.elapsed += 16
       this.session.update(this.begins + this.elapsed)
       const foe = this.foe()
       for (const r of this.runners) {
-        if (!r.life || r.won || this.elapsed >= ROUND_MS) continue
+        if (!r.life || r.won || this.elapsed >= this.course.duration) continue
         this.stepRunner(r)
         if (!foe || !r.life) continue
         if (r.enemy !== foe.index) {
@@ -90,7 +89,7 @@ export class MoonGateModel {
         }
       }
       const finished = this.runners.every(r => r.won || !r.life)
-      if (finished || this.elapsed >= ROUND_MS) {
+      if (finished || this.elapsed >= this.course.duration) {
         const lastFinish = Math.max(...this.runners.map(r => r.won ? r.fallen!.at : !r.life ? r.hurtAt : -FINALE_MS))
         if (this.elapsed >= lastFinish + FINALE_MS) {
           this.session.finish(this.begins + this.elapsed)
@@ -102,6 +101,15 @@ export class MoonGateModel {
     return this.snapshot()
   }
   private stepRunner(r: Runner) {
+    const {platforms, shrine, lantern} = this.course
+    if (!r.rested && this.distance >= shrine) {
+      r.rested = true
+      r.life = Math.min(6,r.life+3)
+    }
+    if (!r.lantern && Math.abs(this.distance-lantern)<.055 && r.height>=.24) {
+      r.lantern = true
+      this.session.awardScore(r.id,15)
+    }
     const index = platforms.findIndex(p => this.distance >= p.start && this.distance <= p.start + p.width)
     const platform = platforms[index]
     let floor = 0
@@ -144,7 +152,7 @@ export class MoonGateModel {
       x < 0 || x > 1 || y < 0 || y > 1) return this.snapshot()
     this.update(timestamp)
     const r = this.runners.find(p => p.id === playerId)
-    if (!r || !r.life || r.won || this.elapsed >= ROUND_MS || this.session.getSnapshot().phase !== 'playing') return this.snapshot()
+    if (!r || !r.life || r.won || this.elapsed >= this.course.duration || this.session.getSnapshot().phase !== 'playing') return this.snapshot()
     this.lastEvent.set(key, timestamp)
     if (confidence < (kind === 'MOTION_HIT' ? .5 : .6) || confidence > 1) {
       if (kind === 'BODY_MOVE') this.torso.delete(playerId)
@@ -180,7 +188,7 @@ export class MoonGateModel {
   jump(id: PlayerId, time: number) {
     this.update(time)
     const r = this.runners.find(p => p.id === id)
-    if (r && r.life && !r.won && this.elapsed < ROUND_MS && this.session.getSnapshot().phase === 'playing') this.leap(r)
+    if (r && r.life && !r.won && this.elapsed < this.course.duration && this.session.getSnapshot().phase === 'playing') this.leap(r)
     return this.snapshot()
   }
   pause(time: number) {
@@ -197,7 +205,7 @@ export class MoonGateModel {
   private snapshot() {
     const state = this.session.getSnapshot(this.now)
     return { ...state, roundRemainingMs: Math.max(0, state.roundRemainingMs-FINALE_MS-16),
-      gateAge: this.elapsed-this.gateTime, elapsed: this.elapsed, distance: this.distance,
+      gateAge: this.elapsed-this.course.gateTime, elapsed: this.elapsed, distance: this.distance,
       foe: this.foe(), runners: this.runners.map(r => ({ ...r })) }
   }
 }
