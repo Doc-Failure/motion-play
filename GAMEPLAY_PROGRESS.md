@@ -78,6 +78,22 @@ The original Kimi WebBridge duckling and vehicle art appears in the movement les
 
 ## Moon Gate Run campaign routes
 
-The five courses combine 10, 12, 14, 16 and 18 sections. The map reference was the SuperTux Team’s “Welcome to Antarctica” in version 0.6.3. Its map introduces moves early, places a reset point partway through, puts running jumps later and hides a secret near the exit. Moon Gate follows that order with training encounters, a healing shrine, raised bridge and crate sequences, and an optional high lantern before Thunder Oni. Enemy coordinates, platform geometry and route artwork belong to Moon Gate Run. [Reference level file](https://github.com/SuperTux/supertux/blob/v0.6.3/data/levels/world1/welcome_antarctica.stl)
+The previous courses combined 10, 12, 14, 16 and 18 sections. The first map reference was the SuperTux Team’s “Welcome to Antarctica” in version 0.6.3. Its map introduces moves early, places a reset point partway through, puts running jumps later and hides a secret near the exit. Moon Gate follows that order with training encounters, a healing shrine, raised bridge and crate sequences, and an optional high lantern before Thunder Oni. Enemy coordinates, platform geometry and route artwork belong to Moon Gate Run. [Reference level file](https://github.com/SuperTux/supertux/blob/v0.6.3/data/levels/world1/welcome_antarctica.stl)
 
 A targeted swat now sends a shuriken across the lane, with the hit reaction and score applied at contact. Chromium followed the projectile from the scout’s hand and checked the painted soles against the flexed deck with a three-pixel tolerance. [Shuriken in flight](docs/visual-audit/moon-gate-shuriken.webp) · [Bridge landing](docs/visual-audit/moon-gate-bridge-contact.webp)
+
+## Moon Gate Run classic map layouts
+
+| Level | Sections | Lane widths | Time to Thunder Oni |
+|---|---:|---:|---:|
+| 1 | 18 | 72 | 5:43 |
+| 2 | 22 | 88 | 6:33 |
+| 3 | 26 | 104 | 7:18 |
+| 4 | 30 | 120 | 7:58 |
+| 5 | 34 | 136 | 8:34 |
+
+The post yard, rafters and stairs follow the order of World 1-1 in *Super Mario Bros.* The first pair of stairs has safe ground between the flights. The second crosses a stream. The canopy sections use the high and low platforms of World 1-3. Ferry Steps, Broken Causeway and Far Ferry Bank follow the elevated bridge run of World 2-3. [World 1 maps](https://supermarioguides.com/guides/super-mario-bros/world-1/) · [World 2-3 map](https://mario.mtwildwood.net/smb/levels/2-3/)
+
+The jungle sections adapt the surface route toward the first treasure east of the start in *Pitfall!*. A log clearing leads into a three-hole crossing, a pool and three stepping stones. The stones give the scout the three landings of a crocodile pond. Each gap fits a Moon Gate jump at the level’s normal speed. [Pitfall! route and terrain](https://atarionline.org/pitfall-guide)
+
+Chromium followed four runners through all 18 sections of the first course, across the broken spans, through the boss fight and back to the ready gate. [Four-player causeway crossing](docs/visual-audit/moon-gate-broken-causeway.webp)

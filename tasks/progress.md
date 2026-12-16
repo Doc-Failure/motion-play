@@ -3699,3 +3699,9 @@ Moon Gate Run now has five longer routes with distinct sequences of seven to twe
 ## Moon Gate Run shuriken and terrain contact
 
 Six new sections extend the five runs to 3:10–4:32 before Thunder Oni. Swats launch a player-owned shuriken, and the enemy reacts and loses health on impact. Characters stand on the painted road and decks. Close-range attacks check body overlap. All 1,510 unit tests, 17 packaging checks, lint, production build and release integrity passed. Chromium verified a mirrored synthetic swat, a four-player clear with replay, flight before scoring, foot contact on a flexed bridge and a complete boss collapse. Physical webcam reach and endurance remain unverified.
+
+## Moon Gate Run classic map layouts
+
+Added 16 sections across five routes. The courses are now 72, 88, 104, 120 and 136 lane widths, with the original running speed at each level. The new terrain adapts Super Mario Bros. staircases, canopies and ferry spans and the Pitfall! surface route’s holes, pool and three footholds. Water costs one heart per missed crossing. A clean model run reached every boss with six hearts, collected the lantern and defeated Thunder Oni. Chromium exercised a synthetic camera jump and swat, a four-player course clear and replay, and the complete boss finish. Physical webcam endurance remains unverified.
+
+All 1,512 unit tests and 17 packaging checks passed, along with lint, production build and release integrity. The development-only Gold Rush renderer stays in the workshop build to make room for the maps in the production bundle. The first browser run overlapped the unit suite, missed its camera input and exceeded its virtual-playthrough timeouts. Isolated checks passed after the causeway screenshot was scoped to a single lane.

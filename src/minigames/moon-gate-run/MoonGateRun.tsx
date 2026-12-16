@@ -66,7 +66,9 @@ export function MoonGateRun({ playerCount, inputEvents, onExit, ...recoveryProps
           const x = RUNNER_X + p.start - s.distance
           if(x>=1 || x+p.width<=0)return null
           const style={left:pct(x),width:pct(p.width),height:pct(p.height),bottom:pct(1-FLOOR)}
-          if(p.art==='crate')return <img key={p.start} className="gate-platform" alt="crate" src={scenery+'crate.webp'} style={{...style,transform:'scaleY(1.02)'}}/>
+          if(p.art==='water')return <img key={p.start} className="gate-platform" alt="Stream to jump" src={scenery+'stream.svg'}
+            style={{left:pct(x),width:pct(p.width),top:pct(FLOOR-.012),height:pct(1-FLOOR+.012)}}/>
+          if(p.art==='crate' || p.art==='stone')return <img key={p.start} className="gate-platform" alt={p.art==='stone'?'Stepping stone':'crate'} src={scenery+(p.art==='stone'?'stone.svg':'crate.webp')} style={{...style,transform:'scaleY(1.02)'}}/>
           const edge=p.start+p.width
           const loaded=r.landedOn===i && s.distance<=edge && r.grounded && r.height>=p.height-.001
           const released=r.landedOn===i && (s.distance>edge ? s.distance-edge<.055 : s.elapsed-r.jumpAt<240)

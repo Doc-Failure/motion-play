@@ -70,7 +70,9 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
   await expect(page.locator('.round-hud__clock dd')).toHaveText(remaining!)
   await page.getByRole('button',{name:'Resume round'}).click()
   const stages=new Set<string>()
-  for(let n=0;n<(courseFor(1).duration+2000)/220;n++){
+  let sawCauseway=false
+  const firstCourse=courseFor(1)
+  for(let n=0;n<(firstCourse.duration+2000)/220;n++){
     const stage=await page.evaluate(()=>{
       const label=document.querySelector('.gate-route strong')?.textContent
       document.querySelectorAll<HTMLButtonElement>('.gate-foe:enabled,.gate-jump:enabled').forEach(button=>{
@@ -79,9 +81,20 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
       return label
     })
     if (!stage) break
+    if (stage.endsWith('Broken Causeway') && !sawCauseway) {
+      const waters=lane.getByRole('img',{name:'Stream to jump'})
+      if (await waters.count()) {
+        // Let the first channel scroll fully into view before capturing the crossing.
+        await page.clock.runFor(1800)
+        await expect(waters.first()).toBeVisible()
+        await page.screenshot({path:test.info().outputPath('broken-causeway.png')})
+        sawCauseway=true
+      }
+    }
     stages.add(stage)
     await page.clock.fastForward(220)
   }
+  expect(sawCauseway).toBe(true)
   expect(stages.size).toBe(courseFor(1).stages.length+1)
   await expect(page.getByRole('heading',{name:'Moon Gate cleared!'})).toBeVisible()
   await expect(page.locator('.battle-results p').filter({hasText:'Thunder Oni defeated'})).toHaveCount(4)

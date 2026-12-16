@@ -119,7 +119,15 @@ export class MoonGateModel {
     const platform = platforms[index]
     let floor = 0
     if (platform && r.height >= platform.height - .001) floor = platform.height
-    if (platform && r.obstacle !== index) {
+    const water = platform?.art === 'water'
+    if (water && r.obstacle !== index && r.height + r.speedY*.016 <= 0) {
+      // A missed bank costs one heart. Bounce the scout back out while the lane scrolls on.
+      r.obstacle = index
+      this.damage(r)
+      r.bumpAt = this.elapsed
+      r.speedY = .72
+    }
+    if (platform && !water && r.obstacle !== index) {
       r.obstacle = index
       if (!floor) {
         this.damage(r)

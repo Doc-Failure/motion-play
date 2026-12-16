@@ -3,9 +3,12 @@ import { dojoRank } from '../ninja-training/dojoRanks'
 /** Horizontal distances are measured in lane widths. Heights are fractions of the full camera frame. */
 export const RUNNER_X = .20
 export const FLOOR = .86
-type Platform = { start:number; width:number; height:number; art:'crate'|'bridge' }
+type Platform = { start:number; width:number; height:number; art:'crate'|'bridge'|'water'|'stone' }
 const crate = (start:number, width=.21, height=.10):Platform => ({ start,width,height,art:'crate' })
 const bridge = (start:number, width=.50, height=.12):Platform => ({ start,width,height,art:'bridge' })
+// A stream uses the same horizontal coordinates as a deck. Its height is the waterline.
+const stream = (start:number, width=.095):Platform => ({start,width,height:0,art:'water'})
+const stone = (start:number):Platform => ({start,width:.34,height:.08,art:'stone'})
 const guard = (at:number, rank:number) => ({ at,rank })
 
 type Section = { name:string; tile:number; platforms:Platform[]; guards:ReturnType<typeof guard>[] }
@@ -26,18 +29,43 @@ const sections = {
   roofs: {name:'Tiled Rooftops',tile:2, platforms:[bridge(.50,.83,.15),crate(1.79,.40,.17),bridge(2.69,.67)], guards:[guard(.32,5),guard(2.02,4)]},
   pools: {name:'Firefly Pools',tile:1, platforms:[bridge(.75,.68),crate(2.09,.39)], guards:[guard(.21,3),guard(1.71,4),guard(2.91,2)]},
   summit: {name:'Summit Steps',tile:2, platforms:[crate(.61,.32),crate(1.55,.29,.15),crate(2.56,.33,.17)], guards:[guard(.38,4),guard(2.19,5)]},
+  // Super Mario Bros. 1-1: four rising posts, an elevated block run, then paired staircases.
+  postyard: {name:'Timber Post Yard',tile:0, platforms:[crate(.40,.27,.08),crate(1.12,.28,.12),crate(2.04,.29,.16),crate(3.12,.29,.16)], guards:[guard(.06,2),guard(1.63,3)]},
+  brickwalk: {name:'Rafter Walk',tile:0, platforms:[bridge(.46,.79,.15),crate(1.64,.20,.09),bridge(2.04,.97,.17)], guards:[guard(.42,3),guard(1.96,2)]},
+  twinSteps: {name:'Paired Stone Stairs',tile:2, platforms:[crate(.48,.34,.07),crate(.82,.34,.12),crate(1.16,.34,.17),crate(1.89,.34,.17),crate(2.23,.34,.12),crate(2.57,.34,.07)], guards:[guard(2.95,3)]},
+  moatSteps: {name:'Moat Stairs',tile:2, platforms:[crate(.56,.36,.08),crate(.92,.36,.14),crate(1.28,.34,.19),stream(1.62,.10),crate(1.72,.38,.16),crate(2.1,.38,.09)], guards:[guard(.05,3),guard(2.85,4)]},
+  castleStair: {name:'Watchtower Ascent',tile:2, platforms:[crate(.49,.39,.06),crate(.88,.39,.10),crate(1.27,.39,.15),crate(1.66,.47,.20),bridge(2.86,.64,.12)], guards:[guard(.08,3),guard(2.36,5)]},
+  // The treetop run of 1-3 and the staircase, broken bridges and exit bank of 2-3.
+  lowBoughs: {name:'Lower Canopy',tile:0, platforms:[bridge(.53,.79,.08),bridge(1.37,.62,.13),bridge(2.04,.73,.18)], guards:[guard(.21,3),guard(2.24,4)]},
+  splitCrowns: {name:'Split Crowns',tile:0, platforms:[bridge(.63,.67,.15),bridge(1.35,.44,.10),bridge(1.84,.82,.16)], guards:[guard(.09,3),guard(1.83,5)]},
+  highBoughs: {name:'High Boughs',tile:0, platforms:[crate(.47,.37,.09),bridge(.89,.65,.15),bridge(1.59,.61,.20),bridge(2.25,.68,.13)], guards:[guard(.35,4),guard(2.14,3)]},
+  canopyDescent: {name:'Canopy Descent',tile:0, platforms:[bridge(.49,.72,.19),bridge(1.26,.66,.14),bridge(1.97,.83,.08)], guards:[guard(.21,5),guard(2.43,3)]},
+  pierStair: {name:'Ferry Steps',tile:1, platforms:[crate(.48,.35,.06),crate(.83,.35,.10),bridge(1.18,1.31,.14),stream(2.49),bridge(2.585,.68,.12)], guards:[guard(.27,3),guard(1.75,4)]},
+  brokenSpan: {name:'Broken Causeway',tile:1, platforms:[bridge(.55,.78,.13),stream(1.33),bridge(1.425,.66,.13),stream(2.085),bridge(2.18,.92,.13)], guards:[guard(.14,4),guard(2.06,5)]},
+  lastPier: {name:'Far Ferry Bank',tile:1, platforms:[bridge(.36,1.01,.14),stream(1.37),bridge(1.465,.88,.12),crate(2.81,.32,.08)], guards:[guard(.39,4),guard(2.54,3)]},
+  // Pitfall! surface rooms on the way to the first treasure east of the start.
+  logClearing: {name:'Log Clearing',tile:0, platforms:[stream(.83),crate(1.46,.27,.08),crate(2.54,.34,.09)], guards:[guard(.15,2),guard(2.04,3)]},
+  threeWells: {name:'Three Spring Wells',tile:1, platforms:[stream(.70),stream(1.61),stream(2.52)], guards:[guard(.14,3),guard(2.35,4)]},
+  inkPool: {name:'Ink Pool',tile:1, platforms:[crate(.59,.37,.08),stream(1.57,.11),crate(2.35,.49,.11)], guards:[guard(.25,4),guard(2.58,3)]},
+  turtleBacks: {name:'Turtle Ford',tile:1, platforms:[stream(.71),stone(.805),stream(1.145),stone(1.24),stream(1.58),stone(1.675),stream(2.015)], guards:[guard(.21,4),guard(2.47,5)]},
   lantern: {name:'Hidden Lantern Walk',tile:1, platforms:[bridge(.65,.67),crate(2.13,.53,.15)], guards:[guard(.20,3),guard(2.88,5)]},
   gate: {name:'Moon Gate Approach',tile:2, platforms:[crate(.86,.27,.15),bridge(2.01,.71,.14)], guards:[guard(.22,4),guard(2.64,5)]},
 } satisfies Record<string,Section>
 
 // Four lane widths per section. The middle shrine gives a quiet stretch;
 // the elevated lantern and the gate approach always finish the route.
-const routes: (keyof typeof sections)[][] = [
-  ['trail','mill','ford','orchards','grove','shrine','marsh','ridge','lantern','gate'],
-  ['trail','orchards','ford','grove','falls','mill','shrine','marsh','cranes','ridge','lantern','gate'],
-  ['trail','market','mill','ford','quarry','orchards','ridge','shrine','pools','grove','cranes','pass','lantern','gate'],
-  ['trail','grove','falls','market','roofs','cranes','quarry','ford','shrine','mill','pools','ridge','marsh','pass','lantern','gate'],
-  ['trail','mill','ford','grove','ridge','market','orchards','quarry','roofs','shrine','falls','pools','cranes','marsh','summit','pass','lantern','gate'],
+type Stop = keyof typeof sections
+const posts: Stop[] = ['postyard','brickwalk']
+const stairs: Stop[] = ['twinSteps','moatSteps','castleStair']
+const ferry: Stop[] = ['pierStair','brokenSpan','lastPier']
+const jungle: Stop[] = ['logClearing','threeWells','inkPool','turtleBacks']
+const canopy: Stop[] = ['lowBoughs','splitCrowns','highBoughs','canopyDescent']
+const routes: Stop[][] = [
+  ['trail',...posts,'mill','ford','orchards','grove',...ferry,'shrine','marsh','ridge',...stairs,'lantern','gate'],
+  ['trail','orchards','ford',...canopy,'grove','falls','mill',...posts,'shrine','marsh','cranes','ridge',...jungle,'lantern','gate'],
+  ['trail',...posts,'market','mill','ford',...jungle,'quarry','orchards','ridge','shrine','pools',...ferry,'grove','cranes','pass',...stairs,'lantern','gate'],
+  ['trail','grove',...canopy,'falls','market','roofs',...ferry,'cranes','quarry','ford','shrine',...jungle,'mill','pools','ridge','marsh','pass',...stairs,'lantern','gate'],
+  ['trail',...posts,'mill','ford',...canopy,'grove','ridge','market',...jungle,'orchards','quarry','roofs','shrine','falls','pools',...ferry,'cranes','marsh','summit','pass',...stairs,'lantern','gate'],
 ]
 const SECTION_WIDTH = 4
 export function courseFor(level:number) {

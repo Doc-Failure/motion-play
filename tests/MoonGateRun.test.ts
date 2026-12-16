@@ -81,7 +81,7 @@ describe('Moon Gate Run', () => {
     let s=m.update(3000)
     let bossHits=0
     const threshold=scoreGoal('moon-gate-run',level)
-    const maxTrailScore=m.course.platforms.length*5+m.course.encounters.length*10+15
+    const maxTrailScore=m.course.platforms.filter(p=>p.art!=='water').length*5+m.course.encounters.length*10+15
     expect(maxTrailScore).toBeLessThan(threshold)
     for(let t=3100;t<3000+m.course.duration && s.phase==='playing';t+=100){
       s=m.update(t)
@@ -90,6 +90,7 @@ describe('Moon Gate Run', () => {
       const f=s.foe
       if(!f)continue
       if(f.boss){
+        if (!bossHits) expect(s.runners[0].life).toBe(6)
         expect(s.distance).toBe(m.course.distance)
         if(t%300!==0)continue
         if (s.runners[0].hp>0) bossHits++
@@ -118,9 +119,46 @@ describe('Moon Gate Run', () => {
     expect(m.update(arrival+40).runners.map(r=>r.life)).toEqual([6,0])
     expect(m.update(arrival+250).runners[1].rested).toBe(false)
   })
+  it('charges only the runner who lands in a stream, once per crossing',()=>{
+    const m=new MoonGateModel(2,.8,2)
+    m.start(0)
+    const water=m.course.platforms.find(p=>p.art==='water')!
+    // Approach the stream using both lanes, then let only the second runner jump.
+    // The jungle starts on flat ground before this stream.
+    const arrival=3000+water.start/m.course.pace
+    for(let t=3000;t<arrival-450;t+=80){
+      const s=m.update(t)
+      for(const id of [1,2] as const){
+        if(m.course.platforms.some(p=>p.start>s.distance && p.start-s.distance<m.course.pace*400))m.jump(id,t)
+        if(s.foe)m.input(sample(t,'MOTION_HIT',s.foe.x,s.foe.y,id))
+      }
+    }
+    const before=m.update(arrival-300)
+    m.jump(2,arrival-300)
+    const after=m.update(arrival+water.width/m.course.pace+32)
+    expect(after.runners.map(r=>r.life)).toEqual([before.runners[0].life-1,before.runners[1].life])
+    expect(after.runners.map(r=>r.cleared)).toEqual(before.runners.map(r=>r.cleared))
+  })
+  it('preserves the landmark order of the reference maps in playable terrain',()=>{
+    const last=courseFor(5)
+    const stops=last.stages.map(s=>s.name)
+    const sequence=(names:string[])=>{
+      const indices=names.map(n=>stops.indexOf(n))
+      expect(indices.every((v,i)=>v>=0 && (!i || v>indices[i-1]))).toBe(true)
+    }
+    sequence(['Timber Post Yard','Rafter Walk','Paired Stone Stairs','Moat Stairs','Watchtower Ascent'])
+    sequence(['Ferry Steps','Broken Causeway','Far Ferry Bank'])
+    sequence(['Log Clearing','Three Spring Wells','Ink Pool','Turtle Ford'])
+    const terrain=(name:string)=>last.stages[stops.indexOf(name)].platforms
+    expect(terrain('Timber Post Yard').map(p=>p.height)).toEqual([.08,.12,.16,.16])
+    expect(terrain('Three Spring Wells').filter(p=>p.art==='water')).toHaveLength(3)
+    expect(terrain('Turtle Ford').map(p=>p.art)).toEqual(['water','stone','water','stone','water','stone','water'])
+    expect(terrain('Broken Causeway').map(p=>p.art)).toEqual(['bridge','water','bridge','water','bridge'])
+  })
   it('gives each level a longer journey and leaves thirty seconds for the boss',()=>{
     const courses=[1,2,3,4,5].map(courseFor)
-    let previous=185000
+    expect(courses.map(c=>c.distance)).toEqual([72,88,104,120,136])
+    let previous=340000
     for(const c of courses){
       expect(c.gateTime).toBeGreaterThan(previous)
       expect(c.duration-c.gateTime).toBeGreaterThanOrEqual(30000)
