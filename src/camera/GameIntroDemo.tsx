@@ -23,7 +23,7 @@ const demos:Record<string,{video:string;instruction:string}>={
  'shadow-snap':{video:snap,instruction:'Step back until your whole body fits. Fill the cutout and tuck in any red edges before the shutter clicks.'},
  'marble-bowling':{video:marble,instruction:'Sweep up toward the pins. Bowl ten frames with up to two balls each. A strike adds your next two balls, a spare adds your next one. Earn bonus balls in frame ten!'},
  'puddle-crossing':{video:crossing,instruction:'Swipe up to hop one row. Swipe left or right to dodge traffic. Reach the pond across eight rows. The median saves your progress. At the pond, each heart earns a bonus point. Arrow keys and buttons work too.'},
- 'moon-gate-run':{video:gateRun,instruction:'Your ninja runs automatically. Keep your hips in view and jump onto crates and bridges. Swat the ninjas on screen, then defeat Thunder Oni! You can also use the Jump and Swat buttons.'},
+ 'moon-gate-run':{video:gateRun,instruction:'Your ninja runs automatically. Keep your hips in view and jump onto crates and bridges. Swat a ninja on screen to throw a shuriken. Defeat Thunder Oni at the gate! You can also use the Jump and Swat buttons.'},
  'kangaroo-race':{video:race,instruction:'Your kangaroo runs automatically. Keep your hips in view and jump over obstacles!'},
  'goalkeeper':{video:keeper,instruction:'Watch the footballer above. React to the shot and block the ball below with your hands or body!'},
  'net-rally':{video:net,instruction:'Stand on your side. Bump the ball over the net. Alone? Play on the left against the robot.'},

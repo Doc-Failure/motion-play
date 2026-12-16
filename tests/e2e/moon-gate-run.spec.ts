@@ -1,3 +1,5 @@
+import { courseFor } from '../../src/minigames/moon-gate-run/course'
+import { FLIGHT_MS } from '../../src/minigames/moon-gate-run/contact'
 import { test, expect, openApp, completeReadyGate } from './fixtures'
 
 test('a measured torso rise jumps and a mirrored camera swat hits the visible ninja', async ({page,installMockCamera}) => {
@@ -32,7 +34,7 @@ test('a measured torso rise jumps and a mirrored camera swat hits the visible ni
 })
 
 test('four runners cross the river, swat Thunder Oni, and replay from the ready gate', async ({page,installMockCamera})=>{
-  test.setTimeout(60000)
+  test.setTimeout(100000)
   await page.setViewportSize({width:930,height:720})
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.addInitScript(()=>Object.assign(window,{__testClockInstalled:true}))
@@ -45,6 +47,11 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
   await completeReadyGate(page)
   await page.clock.fastForward(3900)
   await expect(page.locator('.gate-jump:enabled')).toHaveCount(4)
+  const lane=page.getByRole('group',{name:'Player 4 Moon Gate Run play area'})
+  await lane.locator('.gate-foe:enabled').press('Enter')
+  await page.clock.runFor(90)
+  await expect(lane.locator('.gate-shuriken')).toHaveCSS('rotate','0deg')
+  await expect(page.locator('.gate-shuriken')).toHaveCount(1)
   await page.getByRole('button',{name:'Jump Player 2'}).focus()
   await page.keyboard.press('Space')
   await page.clock.runFor(90)
@@ -63,16 +70,19 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
   await expect(page.locator('.round-hud__clock dd')).toHaveText(remaining!)
   await page.getByRole('button',{name:'Resume round'}).click()
   const stages=new Set<string>()
-  for(let n=0;n<750;n++){
-    if(await page.getByRole('dialog',{name:'Moon Gate Run results'}).count())break
-    const stage=await page.locator('.gate-route strong').textContent()
-    stages.add(stage!)
-    await page.locator('.gate-foe:enabled,.gate-jump:enabled').evaluateAll(buttons=>buttons.forEach(b=>{
-      if(b.classList.contains('gate-foe') || b.textContent?.includes('!'))(b as HTMLButtonElement).click()
-    }))
+  for(let n=0;n<(courseFor(1).duration+2000)/220;n++){
+    const stage=await page.evaluate(()=>{
+      const label=document.querySelector('.gate-route strong')?.textContent
+      document.querySelectorAll<HTMLButtonElement>('.gate-foe:enabled,.gate-jump:enabled').forEach(button=>{
+        if(button.classList.contains('gate-foe') || button.textContent?.includes('!'))button.click()
+      })
+      return label
+    })
+    if (!stage) break
+    stages.add(stage)
     await page.clock.fastForward(220)
   }
-  expect(stages.size).toBe(8)
+  expect(stages.size).toBe(courseFor(1).stages.length+1)
   await expect(page.getByRole('heading',{name:'Moon Gate cleared!'})).toBeVisible()
   await expect(page.locator('.battle-results p').filter({hasText:'Thunder Oni defeated'})).toHaveCount(4)
   await page.getByRole('button',{name:'Play again',exact:true}).click()
@@ -100,11 +110,59 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
   expect(frames.size).toBe(6)
   await expect(runner).toHaveCSS('background-image',/animation\/leaf.webp/)
   await page.locator('.gate-foe:enabled').press('Enter')
-  await expect(runner).toHaveAttribute('data-sprite','swat')
+  await expect(runner).toHaveAttribute('data-sprite','throw')
+  const star=page.locator('.gate-shuriken')
+  const center=async(locator:typeof star)=>{
+    const box=(await locator.boundingBox())!
+    return {x:box.x+box.width/2,y:box.y+box.height/2}
+  }
+  const start=await center(star)
+  const character=(await runner.boundingBox())!
+  expect(start.x).toBeGreaterThan(character.x+character.width*.7)
+  expect(start.x).toBeLessThan(character.x+character.width)
+  await page.clock.runFor(112)
+  const mid=await center(star)
+  expect(mid.x).toBeGreaterThan(start.x)
+  expect(mid.x).toBeLessThan((await center(page.locator('.gate-foe:enabled'))).x)
+  await expect(page.locator('.gate-run header dd').first()).toHaveText('0')
+  await page.screenshot({path:test.info().outputPath('shuriken-flight.png')})
+  await page.clock.runFor(112)
+  await expect(star).toHaveCount(0)
   await expect(page.locator('[data-sprite="hit-burst"]')).toBeVisible()
   await page.screenshot({path:test.info().outputPath('drawn-swat.png')})
+  const course=courseFor(1)
+  const bridge=course.platforms.find(p=>p.art==='bridge')!
+  const distance=Number(await page.getByLabel('Distance to Moon Gate').getAttribute('value'))
+  await page.clock.fastForward(Math.round((bridge.start-distance)/course.pace)-350)
+  await page.getByRole('button',{name:'Jump Player 1'}).press('Enter')
+  await page.clock.fastForward(1450)
+  const footGap=await page.locator('.gate-platform[data-sheet="bridge"]').evaluate(async deck=>{
+    const foot=document.querySelector<HTMLElement>('.gate-runner [data-sheet="leaf"]')!
+    const read=async(element:Element,columns:number,rows:number)=>{
+      const url=getComputedStyle(element).backgroundImage.slice(5,-2)
+      const image=new Image()
+      image.src=url
+      await image.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=image.width/columns
+      canvas.height=image.height/rows
+      const ctx=canvas.getContext('2d')!
+      const frame=Number(element.getAttribute('data-frame'))
+      ctx.drawImage(image,-(frame%columns)*canvas.width,-Math.floor(frame/columns)*canvas.height)
+      return {data:ctx.getImageData(0,0,canvas.width,canvas.height).data,w:canvas.width,h:canvas.height}
+    }
+    const beam=await read(deck,4,1), scout=await read(foot,6,4)
+    const b=deck.getBoundingClientRect(), r=foot.getBoundingClientRect()
+    const x=Math.floor((r.x+r.width/2-b.x)/b.width*beam.w)
+    let top=0, bottom=scout.h-1
+    while(top<beam.h && beam.data[(top*beam.w+x)*4+3]<128)top++
+    while(bottom>0 && !Array.from({length:scout.w},(_,i)=>scout.data[(bottom*scout.w+i)*4+3]).some(a=>a>=128))bottom--
+    return b.y+b.height*top/beam.h-(r.y+r.height*(bottom+1)/scout.h)
+  })
+  expect(Math.abs(footGap)).toBeLessThan(3)
+  await page.screenshot({path:test.info().outputPath('bridge-contact.png')})
   const boss=page.locator('.gate-foe[data-boss=true]:enabled')
-  for(let n=0;n<720 && !await boss.count();n++){
+  for(let n=0;n<(courseFor(1).gateTime+1500)/260 && !await boss.count();n++){
     await page.locator('.gate-foe:enabled,.gate-jump:enabled').evaluateAll(nodes=>nodes.forEach(node=>{
       if(node.classList.contains('gate-foe') || node.textContent?.includes('!'))(node as HTMLButtonElement).click()
     }))
@@ -116,6 +174,7 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
     await boss.press('Enter');await page.clock.fastForward(260)
   }
   await boss.press('Enter')
+  await page.clock.fastForward(FLIGHT_MS+16)
   const collapse=page.locator('.gate-foe [data-sprite="collapse"]')
   await expect(collapse).toHaveAttribute('data-frame','10')
   await page.clock.fastForward(350)

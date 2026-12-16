@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MoonGateModel } from '../src/minigames/moon-gate-run/MoonGateModel'
-import { courseFor } from '../src/minigames/moon-gate-run/course'
+import { FLIGHT_MS, touchesRunner } from '../src/minigames/moon-gate-run/contact'
+import { courseFor, FLOOR, RUNNER_X, foeAt } from '../src/minigames/moon-gate-run/course'
 import {scoreGoal} from '../src/game/arcade'
 import type { MotionInputEvent } from '../src/input/MotionProcessor'
 import type { PlayerId } from '../src/input/PlayerZoneMapper'
@@ -29,8 +30,9 @@ describe('Moon Gate Run', () => {
     const f = m.update(4300).foe!
     m.input(sample(4300,'MOTION_HIT',0,0))
     m.input(sample(4300,'MOTION_HIT',f.x,f.y))
-    expect(m.input(sample(4300,'MOTION_HIT',f.x,f.y)).scores.map(p=>p.score)).toEqual([10,0])
+    expect(m.input(sample(4300,'MOTION_HIT',f.x,f.y)).scores.map(p=>p.score)).toEqual([0,0])
     m.input(sample(4400,'BODY_MOVE',.5,.58))
+    expect(m.update(4300+FLIGHT_MS+16).scores.map(p=>p.score)).toEqual([10,0])
     m.input(sample(5050,'BODY_MOVE',.5,.49))
     expect(m.update(5100).runners[0].height).toBe(0)
     m.pause(5200)
@@ -45,7 +47,33 @@ describe('Moon Gate Run', () => {
     const arrival = m.update(3630)
     const f = arrival.foe!
     expect(m.input(sample(3530,'MOTION_HIT',f.x,f.y)).scores[0].score).toBe(0)
-    expect(m.input(sample(3630,'MOTION_HIT',f.x,f.y)).scores[0].score).toBe(10)
+    expect(m.input(sample(3630,'MOTION_HIT',f.x,f.y)).runners[0].shot).toBeTruthy()
+    expect(m.update(3630+FLIGHT_MS+16).scores[0].score).toBe(10)
+  })
+  it('freezes a launched shuriken on pause and strikes the moving target exactly once',()=>{
+    const m=new MoonGateModel(2,.8)
+    m.start(0)
+    const f=m.update(4000).foe!
+    const launch=m.input(sample(4000,'MOTION_HIT',f.x,f.y))
+    expect(launch.runners[0].shot!.handX).toBeLessThan(f.x)
+    const paused=m.pause(4096)
+    expect(m.update(9000).runners[0].shot).toEqual(paused.runners[0].shot)
+    m.resume(9000)
+    const impact=m.update(9130)
+    expect(impact.runners[0].fallen!.foe.x).toBeLessThan(f.x)
+    expect(impact.runners[0].shot).toBeNull()
+    expect(m.update(9200).scores.map(p=>p.score)).toEqual([10,0])
+  })
+  it('places an approaching guard on a bridge and only damages a runner in reach',()=>{
+    const c=courseFor(1)
+    const guard=foeAt(c,.12,1000,1.6,1)!
+    const groundGuard={...guard,x:RUNNER_X,y:FLOOR-guard.ry}
+    expect(touchesRunner(groundGuard,1.6,0)).toBe(true)
+    expect(touchesRunner({...groundGuard,x:RUNNER_X+.20},1.6,0)).toBe(false)
+    expect(touchesRunner(groundGuard,1.6,.25)).toBe(false)
+    const distance=c.stages.findIndex(s=>s.name==='Reed Marsh')*4+.28
+    const landing=foeAt(c,distance,distance/c.pace,1.6,1)!
+    expect(landing.y+landing.ry).toBeCloseTo(FLOOR-.12)
   })
   it.each([1,2,3,4,5])('scrolls to a persistent boss and requires a victory for level %i qualification', level => {
     const m = new MoonGateModel(4,.45,level)
@@ -92,7 +120,7 @@ describe('Moon Gate Run', () => {
   })
   it('gives each level a longer journey and leaves thirty seconds for the boss',()=>{
     const courses=[1,2,3,4,5].map(courseFor)
-    let previous=120000
+    let previous=185000
     for(const c of courses){
       expect(c.gateTime).toBeGreaterThan(previous)
       expect(c.duration-c.gateTime).toBeGreaterThanOrEqual(30000)

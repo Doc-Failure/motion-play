@@ -82,7 +82,7 @@ The standalone catalog game combines automatic side scrolling, raised platforms,
 
 The animation pass connects the six-step run, ground and air swats, landings, knockouts, enemy tumbles, boss finish and opening gate to simulation time. The asset inventory includes six source sheets and an individually named PNG for each frame. A last-second winning swat has time to show the collapse at zero on the clock.
 
-The five extended courses now span 28 to 48 lane widths and take 133 to 181 seconds to reach Thunder Oni. A midway shrine restores up to three missing hearts, and a high lantern rewards a late extra jump. Model playthroughs cleared all five bosses and collected each route’s lantern while idle teammates remained out. Physical endurance and webcam timing on the longer courses remain unverified.
+The five courses span 40 to 72 lane widths and take 190 to 272 seconds to reach Thunder Oni. Swatting a target sends a spinning shuriken from the runner’s hand to the enemy. Damage and points arrive at impact. The road, deck surfaces, and character feet share a baseline, and enemy attacks check for body contact. A midway shrine restores up to three missing hearts, and a high lantern rewards a late extra jump. Model playthroughs cleared all five bosses and collected each route’s lantern while idle teammates remained out. Physical endurance and webcam timing on the longer courses remain unverified.
 
 ## Marble Bowling ten-frame update
 

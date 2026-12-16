@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest'
 import {enemyCel, runnerCel} from '../src/minigames/moon-gate-run/animation'
 import {foeAt, courseFor} from '../src/minigames/moon-gate-run/course'
+import {FLIGHT_MS} from '../src/minigames/moon-gate-run/contact'
 import {FINALE_MS, MoonGateModel} from '../src/minigames/moon-gate-run/MoonGateModel'
 
 const course=courseFor(1)
@@ -32,7 +33,7 @@ describe('Moon Gate sprite playback',()=>{
     expect([.5,.66,.79].map(p=>pose(p).frame)).toEqual([0,1,2])
     expect(pose(.96).action).toBe('exit')
     expect([.05,.28,.45,.55,.64,.73,.81,.96].map(p=>pose(p,true).action))
-      .toEqual(['entrance','guard','wind-up','charge','charge','charge','slam','recover'])
+      .toEqual(['entrance','guard','wind-up','charge','charge','slam','slam','recover'])
     expect(enemyCel(enemy(.5),1000,890,null,false)).toMatchObject({sheet:'reactions',frame:1})
     expect(enemyCel(enemy(.5,true),1000,890,null,false)).toMatchObject({sheet:'oni',frame:11})
   })
@@ -43,14 +44,16 @@ describe('Moon Gate sprite playback',()=>{
       const s=m.update(time),f=s.foe
       jumpOnCourse(m,time)
       if(!f)continue
-      if(f.boss && f.progress>.60 && f.progress<.62)m.jump(1,time)
+      if(f.boss && f.progress>.596 && f.progress<.618)m.jump(1,time)
       if(!f.boss || s.runners[0].hp>1)m.input({playerId:1,kind:'MOTION_HIT',x:f.x,y:f.y,confidence:1,timestamp:time})
     }
     const f=m.update(end-40).foe!
     const s=m.input({playerId:1,kind:'MOTION_HIT',x:f.x,y:f.y,confidence:1,timestamp:end-40})
-    expect(s.runners[0].won).toBe(true)
-    expect(m.update(end+100)).toMatchObject({phase:'playing',roundRemainingMs:0})
-    expect(m.update(end+1300).phase).toBe('results')
+    expect(s.runners[0]).toMatchObject({hp:1,won:false})
+    expect(s.runners[0].shot).toBeTruthy()
+    expect(m.update(end+FLIGHT_MS).runners[0].won).toBe(true)
+    expect(m.update(end+FLIGHT_MS+100)).toMatchObject({phase:'playing',roundRemainingMs:0})
+    expect(m.update(end+FLIGHT_MS+1300).phase).toBe('results')
   })
   it('holds the fallen boss in the lane, freezes its collapse on pause and plays victory before results',()=>{
     const m=new MoonGateModel(1,1.6);m.start(0)

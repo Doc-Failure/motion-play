@@ -7,7 +7,7 @@ import { useChallenge } from '../../game/ChallengeContext'
 import { useRoundRecovery, type RoundRecoveryProps } from '../../game/useRoundRecovery'
 import type { PlayerCount } from '../../input/PlayerZoneMapper'
 import type { MotionInputEvent } from '../../input/MotionProcessor'
-import { Landscape, TrailRunner, Enemy } from './RunArtwork'
+import { Landscape, TrailRunner, Enemy, Shuriken } from './RunArtwork'
 import { Sprite } from './Sprites'
 import { preloadSprites } from './animation'
 import { MoonGateModel } from './MoonGateModel'
@@ -57,6 +57,7 @@ export function MoonGateRun({ playerCount, inputEvents, onExit, ...recoveryProps
     </RoundHud>
     <Landscape course={course} players={playerCount} distance={s.distance} time={s.elapsed} openAge={s.elapsed-firstWin} reduced={reduced}/>
     <div className="gate-boards">{s.runners.map(r => {
+      const target = r.shot?.target ?? foe
       const active = r.life > 0 && !r.won
       const fallen = r.fallen
       const age = fallen ? s.elapsed-fallen.at : Infinity
@@ -65,24 +66,25 @@ export function MoonGateRun({ playerCount, inputEvents, onExit, ...recoveryProps
           const x = RUNNER_X + p.start - s.distance
           if(x>=1 || x+p.width<=0)return null
           const style={left:pct(x),width:pct(p.width),height:pct(p.height),bottom:pct(1-FLOOR)}
-          if(p.art==='crate')return <img key={p.start} className="gate-platform" alt="crate" src={scenery+'crate.webp'} style={style}/>
+          if(p.art==='crate')return <img key={p.start} className="gate-platform" alt="crate" src={scenery+'crate.webp'} style={{...style,transform:'scaleY(1.02)'}}/>
           const edge=p.start+p.width
           const loaded=r.landedOn===i && s.distance<=edge && r.grounded && r.height>=p.height-.001
           const released=r.landedOn===i && (s.distance>edge ? s.distance-edge<.055 : s.elapsed-r.jumpAt<240)
           const frame=loaded ? (s.elapsed-r.landAt<120 ? 1 : 2) : released ? 3 : 0
-          return <Sprite key={p.start} sheet="bridge" frame={reduced ? 0 : frame} className="gate-platform" style={style}/>
+          // The deck bends towards its centre. Plant the painted beam under the runner's feet.
+          const span=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(s.distance-p.start)/p.width))))
+          const sag=reduced ? 0 : [0,7,15,3][frame]*span**2
+          return <Sprite key={p.start} sheet="bridge" frame={reduced ? 0 : frame} className="gate-platform"
+            style={{...style,transform:`scaleY(${76/(73-sag)})`}}/>
         })}
         {shrineX>-.12 && shrineX<1.12 && <span className="gate-shrine" aria-label="Recovery shrine" style={{left:pct(shrineX)}}>♥ +3</span>}
-        {!r.lantern && lanternX>-.06 && lanternX<1.06 && <svg viewBox="0 0 32 44" role="img" aria-label="Bonus lantern" className="gate-lantern" style={{left:pct(lanternX)}}>
-          <path d="M16 8V2m-5 5h10M16 35v7" fill="none" stroke="#38292c" strokeWidth="3"/>
-          <path d="M10 10q5-4 12 0 9 10 1 22-6 6-14 0-7-12 1-22Z" fill="#ffbe57" stroke="#7d3434" strokeWidth="2"/>
-          <path d="M14 11q-5 11 0 21m4-21q5 11 0 21" fill="none" stroke="#d95a40" strokeWidth="2"/>
-        </svg>}
+        {!r.lantern && lanternX>-.06 && lanternX<1.06 && <img src={scenery+'lantern.svg'} alt="Bonus lantern" className="gate-lantern" style={{left:pct(lanternX)}}/>}
         <TrailRunner course={course} r={r} time={s.elapsed} gateAge={s.gateAge} distance={s.distance} reduced={reduced}/>
-        {foe && active && r.enemy===foe.index && r.hp>0 && <Enemy foe={foe} r={r} time={s.elapsed} reduced={reduced}
-          defeatAge={null} enabled={playing} onSwat={() => set(model.input({kind:'MOTION_HIT',playerId:r.id,x:foe.x,y:foe.y,confidence:1,timestamp:performance.now()}))}/>}
+        {target && active && r.enemy===target.index && r.hp>0 && <Enemy foe={target} r={r} time={s.elapsed} reduced={reduced}
+          defeatAge={null} enabled={playing} onSwat={() => set(model.input({kind:'MOTION_HIT',playerId:r.id,x:target.x,y:target.y,confidence:1,timestamp:performance.now()}))}/>}
         {fallen && age<(fallen.foe.boss?1300:640) && <Enemy foe={fallen.foe} r={r} time={s.elapsed} reduced={reduced}
           defeatAge={age} enabled={false} onSwat={()=>{}}/>}
+        {r.shot && <Shuriken shot={r.shot} time={s.elapsed} reduced={reduced}/>}
       </div></div>
     })}</div>
     {playing && s.runners.map(r => <button key={r.id} type="button" className="gate-jump"

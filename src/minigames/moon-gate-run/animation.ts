@@ -22,6 +22,10 @@ export function runnerCel(r: Runner, time: number, gateAge: number, reduced: boo
     if (age < 155) return cel('leaf',(r.airSwing ? 16 : 13)+(age >= 85 ? 1 : 0),'finishing-swat')
     return cel('leaf',reduced ? 22 : 22+Math.floor((age-155)/230)%2,'celebrate')
   }
+  if (r.shot) {
+    const followThrough = reduced ? 0 : beat(swing,80,3)
+    return cel('leaf',(r.airSwing ? 17 : 14)-followThrough,r.airSwing?'air-throw':'throw')
+  }
   if (time-r.bumpAt < 330) return cel('leaf', time-r.bumpAt < 130 ? 10 : 11, 'scramble')
   if (hurt < 330) return hurt < 150 ? cel('actions',2,'hurt') : cel('leaf',20,'recover')
   if (swing < 235) return cel('leaf',(r.airSwing ? 15 : 12)+(reduced ? 1 : beat(swing,65,3)),r.airSwing?'air-swat':'swat')
