@@ -17,8 +17,19 @@ for (const players of [1, 4]) {
       const hud = page.locator('.round-hud')
       await expect(hud).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(hud).toHaveCSS('pointer-events', 'none')
-      await expect(hud.locator('.round-hud__clock dd')).toHaveText(/^\d+s$/)
-      await expect(hud.locator('.round-hud__scores dd').first()).toBeVisible()
+      const clock = hud.locator('.round-hud__clock dd')
+      if (game.slug === 'marble-bowling') {
+        await expect(clock).toHaveCount(0)
+        await expect(page.locator('.bowling-label').first()).toContainText('Frame 1/10')
+      } else {
+        await expect(clock).toHaveText(game.slug === 'moon-gate-run' ? /^\d+:\d{2}$/ : /^\d+s$/)
+      }
+      const scores = game.slug === 'marble-bowling' ? page.locator('.bowling-score strong') : hud.locator('.round-hud__scores dd')
+      await expect(scores.first()).toBeVisible()
+      if (game.slug === 'marble-bowling') {
+        await expect(scores).toHaveCount(players)
+        for (const score of await scores.all()) await expect(score).toBeInViewport({ratio: 1})
+      }
       const exit = hud.getByRole('button', {name: 'Exit game', exact: true})
       await expect(exit).toHaveCSS('pointer-events', 'auto')
       await expect(exit).toBeInViewport({ratio: 1})

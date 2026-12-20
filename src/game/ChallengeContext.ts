@@ -9,6 +9,7 @@ interface Challenge {
   players:number
   team:boolean
   nextLevel():void
+  onVictory?():void
   replaySolo?(score:number):void
 }
 export const ChallengeContext=createContext<Challenge|null>(null)

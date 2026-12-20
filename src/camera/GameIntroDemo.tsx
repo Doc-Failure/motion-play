@@ -1,3 +1,4 @@
+import {manualInstructions} from './manualInstructions'
 import crossing from '../assets/intros/puddle-crossing.mp4'
 import gateRun from '../assets/intros/moon-gate-run.mp4'
 import {GestureDemo} from './GestureDemo'
@@ -23,7 +24,7 @@ const demos:Record<string,{video:string;instruction:string}>={
  'shadow-snap':{video:snap,instruction:'Step back until your whole body fits. Fill the cutout and tuck in any red edges before the shutter clicks.'},
  'marble-bowling':{video:marble,instruction:'Sweep up toward the pins. Bowl ten frames with up to two balls each. A strike adds your next two balls, a spare adds your next one. Earn bonus balls in frame ten!'},
  'puddle-crossing':{video:crossing,instruction:'Swipe up to hop one row. Swipe left or right to dodge traffic. Reach the pond across eight rows. The median saves your progress. At the pond, each heart earns a bonus point. Arrow keys and buttons work too.'},
- 'moon-gate-run':{video:gateRun,instruction:'Your ninja runs automatically. Keep your hips in view. Jump over streams and onto crates and bridges. Swat a ninja on screen to throw a shuriken. Defeat Thunder Oni at the gate! You can also use the Jump and Swat buttons.'},
+ 'moon-gate-run':{video:gateRun,instruction:'You run automatically. Keep your hips in view and jump at the arrows. Swat enemies on screen to throw stars. Beat Thunder Oni to unlock the next trail!'},
  'kangaroo-race':{video:race,instruction:'Your kangaroo runs automatically. Keep your hips in view and jump over obstacles!'},
  'goalkeeper':{video:keeper,instruction:'Watch the footballer above. React to the shot and block the ball below with your hands or body!'},
  'net-rally':{video:net,instruction:'Stand on your side. Bump the ball over the net. Alone? Play on the left against the robot.'},
@@ -45,7 +46,7 @@ function instructions(game:string,players:number,solo:string) {
  if(players>1&&game==='window-wipe')return 'Everyone cleans the same window. Sweep your area and scrub the ink together!'
  return solo
 }
-export function GameIntroDemo({game,players=1}:{game:string;players?:number}){
+export function GameIntroDemo({game,players=1,manualMode}:{game:string;players?:number;manualMode?:boolean}){
  const ref=useRef<HTMLVideoElement>(null),details=getGameBySlug(game),demo=demos[game]??{video:bubbles,instruction:details?.rules??'Move your arms to play.'}
  useEffect(()=>{
   const query=window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -54,6 +55,6 @@ export function GameIntroDemo({game,players=1}:{game:string;players?:number}){
  },[])
  return <div className="game-intro-demo">
   {import.meta.env.DEV&&!demos[game]&&details?<GestureDemo kind={details.input} title={details.title}/>:<video ref={ref} src={demo.video} autoPlay muted loop playsInline preload="auto" aria-label={`${details?.title??'Game'} movement demonstration`}/>}
-  <div><h1>{details?.title??'Let’s play'}</h1><p>{instructions(game,players,demo.instruction)}</p></div>
+  <div><small>{manualMode?'Mouse & keyboard':'How to play'}</small><h1>{details?.title??'Let’s play'}</h1><p>{(manualMode && manualInstructions(game,players)) || instructions(game,players,demo.instruction)}</p></div>
  </div>
 }

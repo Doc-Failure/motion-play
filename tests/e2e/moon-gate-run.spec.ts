@@ -1,6 +1,34 @@
+import type { Page } from '@playwright/test'
 import { courseFor } from '../../src/minigames/moon-gate-run/course'
 import { FLIGHT_MS } from '../../src/minigames/moon-gate-run/contact'
 import { test, expect, openApp, completeReadyGate } from './fixtures'
+
+// A contrasting underlay exposes cracks in the rendered road, even when
+// the normal background is a similar colour. Sample through the final row.
+async function checkRoad(page:Page) {
+  const underlay=await page.addStyleTag({content:'.gate-road{background:linear-gradient(transparent 86%,#ff00ff 86%)}'})
+  try {
+    const png=await page.locator('.gate-run').screenshot({scale:'css'})
+    const gaps=await page.evaluate(async data=>{
+      const image=new Image()
+      image.src='data:image/png;base64,'+data
+      await image.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=image.width
+      canvas.height=image.height
+      const ctx=canvas.getContext('2d')!
+      ctx.drawImage(image,0,0)
+      const top=Math.ceil(image.height*.86)+2
+      const rgba=ctx.getImageData(0,top,image.width,image.height-top).data
+      for(let i=0;i<rgba.length;i+=4){
+        if(rgba[i]>220 && rgba[i+1]<40 && rgba[i+2]>220)
+          return {x:i/4%image.width,y:top+Math.floor(i/4/image.width)}
+      }
+      return null
+    },png.toString('base64'))
+    expect(gaps).toBeNull()
+  } finally { await underlay.evaluate(el=>el.parentNode?.removeChild(el)) }
+}
 
 test('a measured torso rise jumps and a mirrored camera swat hits the visible ninja', async ({page,installMockCamera}) => {
   await installMockCamera({person:true})
@@ -48,7 +76,11 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
   await page.clock.fastForward(3900)
   await expect(page.locator('.gate-jump:enabled')).toHaveCount(4)
   const lane=page.getByRole('group',{name:'Player 4 Moon Gate Run play area'})
-  await lane.locator('.gate-foe:enabled').press('Enter')
+  const firstFoe=lane.locator('.gate-foe:enabled')
+  await expect(firstFoe).toBeVisible()
+  await firstFoe.focus()
+  await expect(firstFoe).toBeFocused()
+  await page.keyboard.press('Enter')
   await page.clock.runFor(90)
   await expect(lane.locator('.gate-shuriken')).toHaveCSS('rotate','0deg')
   await expect(page.locator('.gate-shuriken')).toHaveCount(1)
@@ -62,6 +94,7 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
     return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   }))).toBe(true)
   await page.screenshot({path:test.info().outputPath('four-player-narrow.png')})
+  await checkRoad(page)
   await page.setViewportSize({width:930,height:720})
   await page.getByRole('button',{name:'Pause',exact:true}).click()
   const remaining=await page.locator('.round-hud__clock dd').textContent()
@@ -88,6 +121,7 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
         await page.clock.runFor(1800)
         await expect(waters.first()).toBeVisible()
         await page.screenshot({path:test.info().outputPath('broken-causeway.png')})
+        await checkRoad(page)
         sawCauseway=true
       }
     }
@@ -98,8 +132,18 @@ test('four runners cross the river, swat Thunder Oni, and replay from the ready 
   expect(stages.size).toBe(courseFor(1).stages.length+1)
   await expect(page.getByRole('heading',{name:'Moon Gate cleared!'})).toBeVisible()
   await expect(page.locator('.battle-results p').filter({hasText:'Thunder Oni defeated'})).toHaveCount(4)
+  await expect.poll(()=>page.locator('.battle-results').evaluate(dialog=>dialog.scrollHeight-dialog.clientHeight)).toBeLessThan(2)
+  await page.screenshot({path:test.info().outputPath('four-results.png')})
   await page.getByRole('button',{name:'Play again',exact:true}).click()
   await expect(page.getByLabel('Players ready check',{exact:true})).toBeVisible()
+  await expect(page.getByLabel('Choose course')).toContainText('Level 1/7')
+  await page.getByRole('button',{name:'Next unlocked course'}).click()
+  await expect(page.getByLabel('Choose course')).toContainText('River of Stars')
+  await expect(page.getByRole('button',{name:'Next unlocked course',includeHidden:true})).toBeDisabled()
+  await page.screenshot({path:test.info().outputPath('ready.png')})
+  await completeReadyGate(page)
+  await page.clock.fastForward(3400)
+  await expect(page.locator('.gate-route')).toContainText('Level 2/7')
 })
 
 test('plays the drawn strides, impact, opening gate and full boss collapse on the round clock',async({page,installMockCamera})=>{
@@ -149,7 +193,7 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
   await page.clock.fastForward(Math.round((bridge.start-distance)/course.pace)-350)
   await page.getByRole('button',{name:'Jump Player 1'}).press('Enter')
   await page.clock.fastForward(1450)
-  const footGap=await page.locator('.gate-platform[data-sheet="bridge"]').evaluate(async deck=>{
+  const contact=await page.locator('.gate-platform[data-sheet="bridge"]').evaluate(async deck=>{
     const foot=document.querySelector<HTMLElement>('.gate-runner [data-sheet="leaf"]')!
     const read=async(element:Element,columns:number,rows:number)=>{
       const url=getComputedStyle(element).backgroundImage.slice(5,-2)
@@ -170,9 +214,19 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
     let top=0, bottom=scout.h-1
     while(top<beam.h && beam.data[(top*beam.w+x)*4+3]<128)top++
     while(bottom>0 && !Array.from({length:scout.w},(_,i)=>scout.data[(bottom*scout.w+i)*4+3]).some(a=>a>=128))bottom--
-    return b.y+b.height*top/beam.h-(r.y+r.height*(bottom+1)/scout.h)
+    const lane=deck.closest('.gate-lane')!.getBoundingClientRect()
+    const ground=lane.top+lane.height*.86
+    const supports=[.15,.85].map(fraction=>{
+      const column=Math.floor(beam.w*fraction)
+      let y=beam.h-1
+      while(y>0 && beam.data[(y*beam.w+column)*4+3]<128)y--
+      return ground-(b.top+b.height*(y+1)/beam.h)
+    })
+    return {supports,footGap:b.y+b.height*top/beam.h-(r.y+r.height*(bottom+1)/scout.h)}
   })
-  expect(Math.abs(footGap)).toBeLessThan(3)
+  expect(Math.abs(contact.footGap)).toBeLessThan(3)
+  for(const gap of contact.supports)expect(gap).toBeLessThan(1)
+  await checkRoad(page)
   await page.screenshot({path:test.info().outputPath('bridge-contact.png')})
   const boss=page.locator('.gate-foe[data-boss=true]:enabled')
   for(let n=0;n<(courseFor(1).gateTime+1500)/260 && !await boss.count();n++){
@@ -182,6 +236,7 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
     await page.clock.fastForward(260)
   }
   await expect(boss).toBeVisible()
+  await checkRoad(page)
   await expect(page.locator('[data-sprite="gate-closed"]')).toBeVisible()
   for(let n=0;n<7;n++){
     await boss.press('Enter');await page.clock.fastForward(260)
@@ -198,6 +253,61 @@ test('plays the drawn strides, impact, opening gate and full boss collapse on th
   await expect(runner).toHaveAttribute('data-sprite','celebrate')
   await expect(page.getByRole('dialog',{name:'Moon Gate Run results'})).toHaveCount(0)
   await page.screenshot({path:test.info().outputPath('drawn-finale.png')})
+  await checkRoad(page)
   await page.clock.fastForward(650)
   await expect(page.getByRole('heading',{name:'Moon Gate cleared!'})).toBeVisible()
+  await page.getByRole('button',{name:/Next level · River of Stars/}).click()
+  await page.clock.fastForward(3400)
+  await expect(page.locator('.gate-route')).toContainText('Level 2/7')
+  await expect(page.getByLabel('Players ready check',{exact:true})).toHaveCount(0)
+})
+
+test('resumes an unlocked final course, fights all three creatures and finishes the campaign',async({page,installMockCamera})=>{
+  test.setTimeout(95000)
+  await page.addInitScript(()=>{
+    Object.assign(window,{__testClockInstalled:true})
+    localStorage.setItem('motion-play:moon-gate-run:unlocked:1','7')
+  })
+  await page.clock.install({time:new Date('2030-01-01T00:00:00Z')})
+  await page.clock.pauseAt(new Date('2030-01-01T00:01:00Z'))
+  await installMockCamera({denied:true})
+  await openApp(page,'#/camera/moon-gate-run')
+  await page.getByRole('button',{name:'1 player',exact:true}).click()
+  await page.getByRole('button',{name:'Play without camera'}).click()
+  const choice=page.getByLabel('Choose course')
+  await expect(choice).toContainText('Level 7/7')
+  await page.getByRole('button',{name:'Previous course'}).click()
+  await expect(choice).toContainText('Level 6/7')
+  await page.getByRole('button',{name:'Next unlocked course'}).click()
+  await completeReadyGate(page)
+  await page.clock.fastForward(4200)
+  await expect(page.locator('.gate-route')).toContainText('Moon Eclipse')
+  await page.keyboard.press('x')
+  await page.clock.fastForward(100)
+  await expect(page.locator('.gate-shuriken')).toHaveCount(1)
+  await page.keyboard.press('ArrowUp')
+  await page.clock.fastForward(100)
+  await expect(page.locator('.gate-runner')).toHaveAttribute('data-airborne','true')
+  const seen=new Set<string>()
+  for(let n=0;n<courseFor(7).duration/250;n++){
+    const current=await page.evaluate(()=>{
+      if(!document.querySelector('.gate-route'))return 'done'
+      const enemy=document.querySelector('.gate-foe:enabled [data-sprite]')?.getAttribute('data-sprite')
+      document.querySelector<HTMLButtonElement>('.gate-swat:enabled')?.click()
+      document.querySelector<HTMLButtonElement>('.gate-jump[data-now=true]')?.click()
+      return enemy
+    })
+    if(current==='done')break
+    if(current && ['owl','roll','hare','entrance'].includes(current) && !seen.has(current)){
+      seen.add(current)
+      await page.clock.fastForward(90)
+      await page.screenshot({path:test.info().outputPath(current+'.png')})
+    }
+    await page.clock.fastForward(250)
+  }
+  expect([...seen].sort()).toEqual(['entrance','hare','owl','roll'])
+  await expect(page.getByText('All 7 levels complete!')).toBeVisible()
+  await expect(page.getByRole('button',{name:/Next level/})).toHaveCount(0)
+  await page.clock.runFor(450)
+  await page.screenshot({path:test.info().outputPath('victory.png')})
 })

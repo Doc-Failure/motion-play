@@ -1,6 +1,6 @@
 import {useChallenge} from './ChallengeContext'
 import {InputFeedbackContext} from './InputFeedbackContext'
-import { useContext, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useContext, useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { GameSessionSnapshot } from './GameSession'
 
 export interface RoundRecoveryProps {
@@ -80,7 +80,8 @@ export function useRoundRecovery<S extends GameSessionSnapshot>({
     document.addEventListener('visibilitychange', visibility)
     return () => document.removeEventListener('visibilitychange', visibility)
   }, [pause])
-  useEffect(() => {
+  // Restore focus before the first playable frame can receive keyboard input.
+  useLayoutEffect(() => {
     const restoring=wasPaused.current || ownedResults.current
     if (snapshot.phase === 'paused') heading.current?.focus()
     else if (snapshot.phase === 'results') resultsHeading.current?.focus()

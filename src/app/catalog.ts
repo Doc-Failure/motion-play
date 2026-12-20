@@ -53,7 +53,7 @@ export const catalogGames: readonly CatalogGame[] = [
   game(43, 'shadow-snap', 'Shadow Snap', 'Fit your whole body through the cardboard cutout. Fill the shape and tuck in the red edges!', 'Clean & Create', 'BODY_MOVE', 'Easy', 'Cooperative', ['#a69ed2','#edb56b'], true),
   game(44, 'floor-is-lava', 'Floor Is Lava', 'Get everyone onto the island before it disappears. Only the grass stays safe when the lava comes!', 'Move & Survive', 'BODY_MOVE', 'Easy', 'Cooperative', ['#ef7946', '#8fd76e'], true),
   game(45, 'jenga', 'Jenga', 'Take turns pulling a wooden block and stacking it on top. How high can you build together?', 'Skill & Precision', 'HAND_POSITION', 'Easy', 'Cooperative', ['#efbd79', '#77b9ac'], true),
-  game(46, 'moon-gate-run', 'Moon Gate Run', 'Run the bamboo trail, jump onto crates and bridges, and swat ninjas on your way to Thunder Oni!', 'Move & Survive', 'MIXED', 'Normal', 'Competitive', ['#6bbaa4','#e9b55f'], true),
+  game(46, 'moon-gate-run', 'Moon Gate Run', 'Jump across seven trails. Swat ninjas and wild creatures, then defeat Thunder Oni!', 'Move & Survive', 'MIXED', 'Normal', 'Competitive', ['#6bbaa4','#e9b55f'], true),
   game(47, 'puddle-crossing', 'Puddle Crossing', 'Swipe up to hop your duckling toward the pond. Swipe sideways to dodge traffic. The grassy median is a checkpoint!', 'Move & Survive', 'HAND_SWIPE', 'Normal', 'Competitive', ['#a8cd8e','#75c6cb'], true),
 ]
 

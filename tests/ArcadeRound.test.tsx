@@ -1,3 +1,4 @@
+import {unlockedCourse} from '../src/minigames/moon-gate-run/campaign'
 import {catalogGames} from '../src/app/catalog'
 import {scoreGoal,type ArcadeGame} from '../src/game/arcade'
 import {useContext} from 'react'
@@ -56,7 +57,7 @@ it('lets individual contributions qualify the whole cleaning team',()=>{
  expect(screen.getByRole('button',{name:/Next level/})).toBeEnabled()
 })
 
-it.each(catalogGames.filter(game=>game.available).map(game=>game.slug as ArcadeGame))(
+it.each(catalogGames.filter(game=>game.available && game.slug!=='moon-gate-run').map(game=>game.slug as ArcadeGame))(
   '%s advances through five qualified goals and keeps an unsuccessful round on its level',slug=>{
     function Scores({qualify}:{qualify:boolean}){
       const round=useContext(ChallengeContext)!
@@ -76,3 +77,51 @@ it.each(catalogGames.filter(game=>game.available).map(game=>game.slug as ArcadeG
     }
   }
 )
+
+it('unlocks all seven Moon Gate courses only through boss victories and remembers the highest course per group',()=>{
+  function Outcome({wonLevel}:{wonLevel:number}){
+    const {level}=useContext(ChallengeContext)!
+    return <ChallengeResult victory={wonLevel===level} finalLevel={7} scores={[{playerId:1,score:9999},{playerId:2,score:0}]}/>
+  }
+  const results=(wonLevel=0)=><ArcadeRound game="moon-gate-run" enabled players={2}>
+    <Outcome wonLevel={wonLevel}/>
+  </ArcadeRound>
+  const {rerender,unmount}=render(results())
+  for(let level=1;level<=7;level++){
+    expect(screen.getByText(`Level ${level} · Defeat Thunder Oni to advance`)).toBeVisible()
+    expect(screen.queryByRole('button',{name:/Next level/})).toBeNull()
+    expect(unlockedCourse(2)).toBe(level)
+    rerender(results(level))
+    expect(screen.getByText(`Level ${level} complete`)).toBeVisible()
+    if(level<7){
+      fireEvent.click(screen.getByRole('button',{name:/Next level/}))
+      rerender(results())
+    }
+  }
+  expect(screen.getByText('All 7 levels complete!')).toBeVisible()
+  expect(screen.queryByRole('button',{name:/Next level/})).toBeNull()
+  unmount()
+  render(results())
+  expect(screen.getByText(/^Level 7 · Defeat/)).toBeVisible()
+  expect(unlockedCourse(1)).toBe(1)
+})
+
+it('tracks the leader in a race and gives the remaining distance in metres',()=>{
+  const scores = [{playerId:1,score:23},{playerId:2,score:45}] as const
+  render(<ArcadeRound enabled game="kangaroo-race" players={2}><ChallengeLabel scores={scores}/>
+    <ChallengeResult scores={[...scores]}/></ArcadeRound>)
+  const meter=screen.getByRole('progressbar',{name:'Leading score'})
+  expect(meter).toHaveAttribute('max','65')
+  expect(meter).toHaveAttribute('value','45')
+  expect(screen.getByText('20m to go')).toBeVisible()
+})
+it('uses the entire team for progress and clamps penalties at zero',()=>{
+  const team=(score:number)=><ArcadeRound enabled game="window-wipe" players={2}>
+    <ChallengeLabel scores={[{score:20},{score}]}/></ArcadeRound>
+  const {rerender}=render(team(-42))
+  const bar=screen.getByRole('progressbar',{name:'Team progress'})
+  expect(bar).toHaveAttribute('value','0')
+  rerender(team(35))
+  expect(bar).toHaveAttribute('value','55')
+  expect(bar.parentElement).toHaveAttribute('data-reached','true')
+})

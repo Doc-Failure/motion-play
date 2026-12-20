@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MoonGateModel } from '../src/minigames/moon-gate-run/MoonGateModel'
 import { FLIGHT_MS, touchesRunner } from '../src/minigames/moon-gate-run/contact'
-import { courseFor, FLOOR, RUNNER_X, foeAt } from '../src/minigames/moon-gate-run/course'
+import { COURSE_COUNT, courseFor, FLOOR, RUNNER_X, foeAt } from '../src/minigames/moon-gate-run/course'
 import {scoreGoal} from '../src/game/arcade'
 import type { MotionInputEvent } from '../src/input/MotionProcessor'
 import type { PlayerId } from '../src/input/PlayerZoneMapper'
@@ -13,6 +13,9 @@ describe('Moon Gate Run', () => {
   it('uses fresh, player-owned torso rise for a jump that lands on the crate then steps off', () => {
     const m = new MoonGateModel(2, .8)
     m.start(0)
+    // Isolate the landing from the guard that attacks at this same crate.
+    m.swat(1,4000)
+    m.swat(2,4000)
     const {platforms,pace} = m.course
     const edge = 3000 + platforms[0].start/pace
     m.input(sample(edge-340,'BODY_MOVE',.5,.60))
@@ -75,7 +78,7 @@ describe('Moon Gate Run', () => {
     const landing=foeAt(c,distance,distance/c.pace,1.6,1)!
     expect(landing.y+landing.ry).toBeCloseTo(FLOOR-.12)
   })
-  it.each([1,2,3,4,5])('scrolls to a persistent boss and requires a victory for level %i qualification', level => {
+  it.each([1,2,3,4,5,6,7])('scrolls to a persistent boss and requires a victory for level %i qualification', level => {
     const m = new MoonGateModel(4,.45,level)
     m.start(0)
     let s=m.update(3000)
@@ -98,7 +101,7 @@ describe('Moon Gate Run', () => {
       s=m.input(sample(t,'MOTION_HIT',f.x,f.y))
     }
     expect(s.phase).toBe('results')
-    expect(s.runners[0]).toMatchObject({won:true,rested:true,lantern:true})
+    expect(s.runners[0]).toMatchObject({won:true,rested:true,lantern:true,defeated:m.course.encounters.length})
     expect(s.scores[0].score).toBeGreaterThanOrEqual(threshold)
     expect(bossHits).toBe(8+(level-1)*2)
     expect(s.runners.slice(1).every(p=>!p.won && !p.life)).toBe(true)
@@ -156,8 +159,8 @@ describe('Moon Gate Run', () => {
     expect(terrain('Broken Causeway').map(p=>p.art)).toEqual(['bridge','water','bridge','water','bridge'])
   })
   it('gives each level a longer journey and leaves thirty seconds for the boss',()=>{
-    const courses=[1,2,3,4,5].map(courseFor)
-    expect(courses.map(c=>c.distance)).toEqual([72,88,104,120,136])
+    const courses=[1,2,3,4,5,6,7].map(courseFor)
+    expect(courses.map(c=>c.distance)).toEqual([72,88,104,120,136,152,168])
     let previous=340000
     for(const c of courses){
       expect(c.gateTime).toBeGreaterThan(previous)
@@ -168,6 +171,49 @@ describe('Moon Gate Run', () => {
       expect(c.stages[c.stageAt(c.distance)].name).toBe('Moon Gate Approach')
       previous=c.gateTime
     }
+  })
+  it('gives each new opponent a distinct approach and enough time to land every hit',()=>{
+    const roster = new Set<string>()
+    let previous = 0
+    for(let level=1;level<=COURSE_COUNT;level++){
+      const c=courseFor(level)
+      expect(c.encounters.length).toBeGreaterThan(previous)
+      previous=c.encounters.length
+      for(const [i,enemy] of c.encounters.entries()){
+        const next=c.encounters[i+1]?.at ?? c.distance
+        expect((next-enemy.at-enemy.span)/c.pace).toBeGreaterThan(FLIGHT_MS)
+        if (!enemy.creature) continue
+        roster.add(enemy.creature)
+        const pose=(fraction:number)=>{
+          const at=enemy.at+enemy.span*fraction
+          return foeAt(c,at,at/c.pace,1.6,level)!
+        }
+        const lift=(f:ReturnType<typeof pose>)=>f.groundY-f.ry-f.y
+        const first=pose(.2), middle=pose(.435), last=pose(.87)
+        expect(first.creature).toBe(enemy.creature)
+        expect(first.encounterMs).toBeGreaterThan(1000+first.maxHp*250)
+        if(enemy.creature==='owl'){
+          expect(lift(first)).toBeCloseTo(.34)
+          expect(lift(last)).toBeCloseTo(0)
+        }else if(enemy.creature==='roll'){
+          expect(lift(middle)).toBeCloseTo(0)
+          expect(first.x-middle.x).toBeLessThan(middle.x-pose(.67).x)
+        }else{
+          expect(first.maxHp).toBe(2)
+          expect(lift(first)).toBeGreaterThan(.17)
+          expect(lift(middle)).toBeCloseTo(0)
+          expect(lift(pose(.65))).toBeGreaterThan(.17)
+        }
+      }
+      expect(roster.size).toBe(Math.min(3,level))
+    }
+    expect(previous).toBe(130)
+  })
+  it('counts a simultaneous hit and crate bump as a single stumble',()=>{
+    const m=new MoonGateModel(1,.8)
+    m.start(0)
+    const edge=3000+m.course.platforms[0].start/m.course.pace
+    expect(m.update(edge+550).runners[0]).toMatchObject({life:5,cleared:0})
   })
   it('ends a missed run without automatically clearing the gate',()=>{
     const m=new MoonGateModel(1,1.6);m.start(0)

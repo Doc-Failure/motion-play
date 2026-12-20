@@ -2,7 +2,7 @@
 
 ## Resume
 
-Read GAME_IMPROVEMENT_TRACKER.md and GAMEPLAY_ISSUES.md first. Inventory derives from src/app/catalog.ts, src/camera/CameraSetup.tsx and src/minigames. The catalog has 12 public titles. Jump Rush redirects to Kangaroo Race. Paper Jam is retired by request. Its source and two superseded components are included in the review without republishing them.
+Read GAME_IMPROVEMENT_TRACKER.md and GAMEPLAY_ISSUES.md first. Inventory derives from src/app/catalog.ts, src/camera/CameraSetup.tsx and src/minigames. The catalog has 14 public titles. Jump Rush redirects to Kangaroo Race. Paper Jam is retired by request. Its source and two superseded components are included in the review without republishing them.
 
 ## Completed
 
@@ -97,3 +97,41 @@ The post yard, rafters and stairs follow the order of World 1-1 in *Super Mario 
 The jungle sections adapt the surface route toward the first treasure east of the start in *Pitfall!*. A log clearing leads into a three-hole crossing, a pool and three stepping stones. The stones give the scout the three landings of a crocodile pond. Each gap fits a Moon Gate jump at the level’s normal speed. [Pitfall! route and terrain](https://atarionline.org/pitfall-guide)
 
 Chromium followed four runners through all 18 sections of the first course, across the broken spans, through the boss fight and back to the ready gate. [Four-player causeway crossing](docs/visual-audit/moon-gate-broken-causeway.webp)
+
+## Moon Gate Run seven-course campaign
+
+| Level | Course | Sections | Regular enemies | Boss health | Travel time |
+|---|---|---:|---:|---:|---:|
+| 1 | Bamboo Valley | 18 | 42 | 8 | 5:43 |
+| 2 | River of Stars | 22 | 63 | 10 | 6:33 |
+| 3 | Crane Heights | 26 | 72 | 12 | 7:18 |
+| 4 | Lantern City | 30 | 84 | 14 | 7:58 |
+| 5 | Jade Summit | 34 | 104 | 16 | 8:34 |
+| 6 | Silver Rapids | 38 | 117 | 18 | 9:06 |
+| 7 | Moon Eclipse | 42 | 130 | 20 | 9:36 |
+
+Travel times exclude the countdown and boss. The 612 regular encounters include diving Dusk Owls, accelerating Bramble Rollers and double-jumping Spark Hares. A brief recovery window prevents a collision and a bad landing from immediately taking two hearts. The course bar marks the healing shrine and bonus lantern. Each runner has separate jump and swat controls, boss health and results. The solo shortcuts are ↑ and X.
+
+Winning a boss fight unlocks the next course for that player count. The ready check opens on the highest locally unlocked course when returning to the game. Use the arrows to revisit an earlier one. Game progress is stored on the current browser and device. Closing a game partway through a course does not save the position within it.
+
+The simulation uses an original SVG mountain valley and animated animal drawings. Live-camera play keeps the mirrored video as the background. Four existing workshop games (Monster Defense, Supermarket Rush, Star Collector and Treasure Grab) now load their gameplay code and dedicated styles only in development to keep the production offline package under 3 MB.
+
+Model tests simulate all seven routes, including their lanterns and bosses. Chromium tests use synthetic camera input for the torso jump and swat, a four-player camera-free first course, and a solo final course starting from an unlocked save. Physical camera timing, reach and endurance remain open.
+
+Verification for build `297837097ec097f44c09` passed type checking, lint, 1,516 Vitest cases, 17 packaging tests and release integrity. The offline core is 2,966,217 bytes. The targeted production Chromium run passed the four Moon Gate Run scenarios and Window Wipe keyboard recovery, with two hidden-game cases skipped. Development Chromium passed the four workshop games listed above and Moon Gate Run. The latter sampled 30 synthetic-camera frames at 62 FPS with an 18 ms p95 interval.
+
+### Moon Gate Run scenery
+
+The mountain and waterfall sprites now meet at a summit or bridge arch, with matching animation frames on both sides. A scrolling strip of hills, shrubs and rocks fills the spaces between them. The road follows the painted surface of each terrain type and blends at section boundaries. Bridge piers, crates and stones extend into the ground while their playable heights stay the same.
+
+For build `2e181fba70b0617a5be5`, 74 targeted tests, all four Moon Gate Run Chromium scenarios, lint and release checks passed. A separate Chromium scan checked 128 frames across four viewport sizes and one to four players. No contrasting underlay showed through the road in the sampled area. The browser test also checked the painted bridge supports against the ground and the runner's feet against the deck. Camera input was synthetic.
+
+## Collection interface and camera-free play
+
+Hovering over a game or focusing its link reveals the rules. The player picker names the selected game. If camera access fails, players can retry, return to the catalog or continue with the keyboard, mouse or touch. Each of the 46 desktop games has instructions for its own controls. In camera-free multiplayer, one person can toggle the ready hands one at a time. Live camera play retains the shared hold.
+
+The game screens keep player colors consistent across setup and scores. Score challenges show progress toward the goal and how much is left at results. Floor Is Lava and Jenga now include the shared sound and progress controls. Bug Stack displays text on the touch controls and the rows remaining until the next level. The space backdrop now reaches both edges of the playfield.
+
+Chromium passed all 53 collection checks, covering 14 public games, 32 workshop games, three archived components and supporting input and progression checks. The review used synthetic camera input. Physical webcam reach, timing and comfort remain open.
+
+Build `c9d04b69b4696021aef7` passed lint, type checking, 1,565 unit tests, 17 packaging checks and release integrity. Its offline core is 2,979,237 bytes. Production Chromium verified all public games with one player and four players, sound and mute, catalog keyboard previews, camera denial and camera-free multiplayer, and the four Bug Stack scenarios. A second 128-frame scan found no visible underlay beneath the scrolling road.

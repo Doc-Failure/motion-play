@@ -16,6 +16,8 @@ for(const game of games)test(`collection review / ${game.slug}`,async({page,inst
   page.on('pageerror',error=>errors.push(error.message))
   const archive=previousGames.some(g=>g.slug===game.slug)
   const two=process.env.MP_REVIEW_PLAYERS==='2',players=two?2:1
+  // Install before any game requests a frame so the same clock owns the whole round.
+  await page.clock.install()
   await installMockCamera({person:true})
   if(archive)await page.addInitScript(count=>sessionStorage.setItem('motion-play:players:v1',String(count)),players)
   await page.route('**/pose/tracker.js',r=>r.fulfill({contentType:'text/javascript',body:'window.createLocalPoseTracker=async()=>({detect:()=>[],close:()=>{}})'}))
@@ -60,12 +62,10 @@ for(const game of games)test(`collection review / ${game.slug}`,async({page,inst
   const output=process.env.MP_REVIEW_OUTPUT??info.outputDir
   await mkdir(output,{recursive:true})
   await page.screenshot({path:resolve(output,`${game.slug}.png`)})
-  const baseline=await page.evaluate(()=>performance.now())
-  await page.clock.install()
-  await page.clock.fastForward(baseline+125000)
+  await page.clock.fastForward(game.slug==='moon-gate-run'?400000:125000)
   if(game.slug==='marble-bowling'){
     const lanes=page.locator('.bowling-boards [role=group]')
-    for(let ball=0;ball<12;ball++){
+    for(let ball=0;ball<21 && !await page.locator('.battle-results').count();ball++){
       for(const lane of await lanes.all())await lane.press('Space')
       await page.clock.fastForward(1450)
     }

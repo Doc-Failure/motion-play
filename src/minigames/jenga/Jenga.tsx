@@ -1,3 +1,4 @@
+import { GameFeedback } from '../../game/GameFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { gameAudio } from '../../audio/GameAudio'
 import { scoreGoal } from '../../game/arcade'
@@ -59,6 +60,7 @@ export function Jenga({ playerCount, aspect, inputEvents, onExit, externalPauseR
   }, [moves, snap.fallen])
   const cue = snap.holding ? 'Choose a top slot' : snap.locked ? 'Pull sideways!' : 'Pick a lower block'
   return <section className="jenga-game" aria-label="Jenga" data-phase={snap.phase}>
+    <GameFeedback snapshot={snap} scoreFeedback={false}/>
     <RoundHud title="Jenga" snapshot={snap} onExit={onExit} exitRef={recovery.exitButtonRef}/>
     <div className="jenga-boards">{snap.scores.map(({ playerId }) => <section key={playerId}>
       {playerId === snap.player && <>

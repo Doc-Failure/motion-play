@@ -19,6 +19,7 @@ export interface Runner {
   lantern: boolean
   rested: boolean
   cleared: number
+  defeated: number
   enemy: number
   hp: number
   contact: number
@@ -49,6 +50,7 @@ export class MoonGateModel {
 
   constructor(players: PlayerCount, private aspect: number, private level = 1) {
     this.course = courseFor(level)
+    this.level = this.course.level
     this.session = new GameSession({ playerCount: players, roundDurationMs: this.course.duration + FINALE_MS + FLIGHT_MS + 32 })
   }
   setAspect(aspect: number) { if (aspect > 0) this.aspect = aspect }
@@ -65,7 +67,7 @@ export class MoonGateModel {
     this.torso.clear()
     this.lastEvent.clear()
     this.runners = s.scores.map(p => ({ id: p.playerId, life: 6, lantern:false, rested:false, height: 0, speedY: 0, grounded: true,
-      obstacle: -1, landedOn: -1, cleared: 0, enemy: -1, hp: 0, contact: -1, hitAt: -1000, hurtAt: -2000, jumpAt: -2000, landAt: -2000, rewardAt: -2000, bumpAt: -2000,
+      obstacle: -1, landedOn: -1, cleared: 0, defeated: 0, enemy: -1, hp: 0, contact: -1, hitAt: -1000, hurtAt: -2000, jumpAt: -2000, landAt: -2000, rewardAt: -2000, bumpAt: -2000,
       swingAt: -2000, airSwing: false, shot: null, fallen: null, won: false }))
     return this.snapshot()
   }
@@ -165,11 +167,14 @@ export class MoonGateModel {
     r.hp--
     if (r.hp === 0) {
       this.session.awardScore(r.id, target.boss ? scoreGoal('moon-gate-run', this.level) : 10)
+      if (!target.boss) r.defeated++
       r.fallen = { foe: target, at: this.elapsed }
       r.won = target.boss
     }
   }
   private damage(r: Runner) {
+    // A landing and an enemy contact in the same stumble cost just one heart.
+    if (this.elapsed-r.hurtAt < 750) return
     r.life--
     r.hurtAt = this.elapsed
     if (!r.life) r.shot = null
@@ -218,6 +223,12 @@ export class MoonGateModel {
       }
     }
     return this.snapshot()
+  }
+  // Camera-free controls target the current enemy through the same hit checks.
+  swat(id: PlayerId, time: number) {
+    const s = this.update(time)
+    if (!s.foe) return s
+    return this.input({kind:'MOTION_HIT',playerId:id,x:s.foe.x,y:s.foe.y,confidence:1,timestamp:time})
   }
   jump(id: PlayerId, time: number) {
     this.update(time)

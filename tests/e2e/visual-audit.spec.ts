@@ -77,6 +77,7 @@ test('player selection and camera-opening status stay readable', async ({page}) 
 for (const game of visibleCatalogGames) {
   test(`visual audit: ${game.title}`, async ({page, installMockCamera}) => {
     test.setTimeout(40000)
+    await page.clock.install()
     await installMockCamera({person:true})
     await openApp(page, `#/camera/${game.slug}`, async () => {
       await page.route('**/pose/tracker.js', route => route.fulfill({contentType:'text/javascript', body:'window.createLocalPoseTracker=async()=>({detect:()=>[],close:()=>{}})'}))
@@ -88,9 +89,13 @@ for (const game of visibleCatalogGames) {
     await page.waitForTimeout(5000)
     await expect(page.getByRole('heading',{name:game.title,exact:true})).toBeVisible()
     await page.screenshot({path:test.info().outputPath(`${game.slug}-game.png`)})
-    const baseline=await page.evaluate(()=>performance.now())
-    await page.clock.install()
-    await page.clock.fastForward(baseline+90000)
+    await page.clock.fastForward(game.slug==='moon-gate-run'?400000:90000)
+    if(game.slug==='marble-bowling'){
+      for(let ball=0;ball<21 && !await page.locator('.battle-results').count();ball++){
+        await page.locator('.bowling-boards [role=group]').press('Space')
+        await page.clock.fastForward(1450)
+      }
+    }
     const results=page.getByRole('dialog',{name:/results/i})
     await expect(results).toBeVisible()
     await page.clock.runFor(400)

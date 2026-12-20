@@ -1,7 +1,8 @@
+import {InputFeedbackContext} from '../../game/InputFeedbackContext'
 import { RoundHud } from '../../game/RoundHud'
 import {ChallengeResult} from '../../game/ArcadeRound'
 import {useChallenge} from '../../game/ChallengeContext'
-import {useEffect,useRef,useState} from 'react'
+import {useContext,useEffect,useRef,useState} from 'react'
 import {RaceKangaroo} from './RaceKangaroo'
 import {racePose} from './racePose'
 import {GameFeedback} from '../../game/GameFeedback'
@@ -13,6 +14,7 @@ import {RaceModel,obstacleTypes} from './RaceModel'
 import './race.css'
 const colors=['#74d6df','#ed9ba5','#bfa5e7','#a5d88b']
 export function KangarooRace({playerCount,inputEvents=[],onExit,externalPauseReason,onReconnect}:RoundRecoveryProps&{playerCount:PlayerCount;inputEvents?:MotionInputEvent[];onExit():void}){
+ const {manualMode}=useContext(InputFeedbackContext)
  const pressure=useChallenge()?.pressure??0
  const [model]=useState(()=>new RaceModel(playerCount,pressure)),[s,setS]=useState(()=>model.start(performance.now())),heard=useRef(new Map<number,number>())
  const recovery=useRoundRecovery({model,snapshot:s,setSnapshot:setS,title:'Kangaroo Race',externalPauseReason,onReconnect,onExit})
@@ -28,9 +30,9 @@ export function KangarooRace({playerCount,inputEvents=[],onExit,externalPauseRea
   <span className="race-player-label" style={{color:colors[r.playerId-1]}}>P{r.playerId} · {Math.max(0,3-r.hits)} ♥ · {Math.floor(r.distance)}m</span>
   <div className="race-roo" style={{left:`${x}%`,transform:`translateY(${-r.height*85}%) rotate(${s.elapsed<r.stunUntil?-12:0}deg)`}}><RaceKangaroo player={r.playerId} height={r.height} pose={racePose(r,s.elapsed)} running={s.phase==='playing'&&r.hits<3} elapsed={s.elapsed}/></div>
   {r.hits<3&&<div className={`race-obstacle race-obstacle--${type}`} style={{left:`${obstacle}%`}} aria-label={`${type} ahead`}>{type==='log'?<svg viewBox="0 0 80 40"><path d="M13 6h52v29H13Z" fill="#ad794d"/><ellipse cx="65" cy="20" rx="12" ry="15" fill="#efd1a1"/><path d="M20 14h30m-30 12h23m22-16c-12 0-12 22 0 22" fill="none"/></svg>:type==='rock'?<svg viewBox="0 0 80 55"><path d="m4 49 15-33 30-9 27 41Z" fill="#a6b5c4"/><path d="m19 16 16 20 14-29m-14 29 41 12" fill="none"/></svg>:<svg viewBox="0 0 80 35"><ellipse cx="40" cy="18" rx="36" ry="12" fill="#29313c"/><path d="M4 18 16 7m48 0 12 11" fill="none"/></svg>}</div>}
-  <span className={`race-cue${r.tracked&&r.hits<3&&s.elapsed>=r.stunUntil&&soon?' race-cue--jump':''}`}>{r.hits>=3?'Finished':!r.tracked?'Move into view to jump':s.elapsed<r.stunUntil?'Oops!':soon?'JUMP!':s.elapsed-r.cueAt<700&&r.cue==='clear'?'Nice jump!':r.next-r.distance<11?type.toUpperCase():''}</span>
+  <span className={`race-cue${(manualMode||r.tracked)&&r.hits<3&&s.elapsed>=r.stunUntil&&soon?' race-cue--jump':''}`}>{r.hits>=3?'Finished':!r.tracked&&!manualMode?'Move into view to jump':s.elapsed<r.stunUntil?'Oops!':soon?'JUMP!':s.elapsed-r.cueAt<700&&r.cue==='clear'?'Nice jump!':r.next-r.distance<11?type.toUpperCase():''}</span>
  </div>})}</div>
- <p role="status">Runs automatically. Jump in view to clear obstacles. Three bumps end the run.</p>
+ <p role="status">{manualMode?'Select your lane. Press ↓ then ↑ to jump.':'Runs automatically. Jump in view to clear obstacles.'} Three bumps end the run.</p>
  {s.phase==='countdown'&&<div className="game-curtain"><strong>{Math.ceil(s.countdownRemainingMs/1000)}</strong></div>}{recovery.pauseDialog}
  {s.phase==='results'&&<div className="battle-results" role="dialog" aria-label="Kangaroo Race results"><h2 ref={recovery.resultsHeading} tabIndex={-1}>{playerCount===1?'What a run!':winners.length>1?'It’s a tie!':`Player ${winners[0].playerId} wins!`}</h2>{s.scores.map(p=><p key={p.playerId}>Player {p.playerId}: {p.score}m · {s.racers[p.playerId-1].cleared} cleared · {s.racers[p.playerId-1].hits} bumps · best streak {s.racers[p.playerId-1].best}</p>)}<ChallengeResult scores={s.scores}/><div className="result-actions"><button className="crayon-button" onClick={()=>{heard.current.clear();setS(model.start(performance.now()))}}>Play again</button><button className="crayon-button" onClick={onExit}>Back to games</button></div></div>}</section>
 }

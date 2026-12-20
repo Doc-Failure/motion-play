@@ -78,11 +78,15 @@ Frost Guard’s five action frames share its snowflake costume. Both painted tow
 
 ## Moon Gate Run
 
-The standalone catalog game combines automatic side scrolling, raised platforms, camera swats and a Thunder Oni fight at the gate. One to four runners use the same course with individual health and scores. Model tests exercise torso rise, landing and stepping off, same-frame spatial hits, multiplayer isolation, pause, replay and the first and fifth boss fights. Chromium exercised a synthetic torso jump and mirrored camera swat, plus a four-player camera-free boss victory. Physical webcam jump sensitivity, spacing and comfort remain open.
+The standalone catalog game combines automatic side scrolling, raised platforms, camera swats and a Thunder Oni fight at the gate. One to four runners use the same course with individual health and scores. Model tests exercise torso rise, landing and stepping off, same-frame spatial hits, multiplayer isolation, pause, replay and all seven boss fights. Chromium exercised a synthetic torso jump and mirrored camera swat, plus a four-player camera-free boss victory. Physical webcam jump sensitivity, spacing and comfort remain open.
 
 The animation pass connects the six-step run, ground and air swats, landings, knockouts, enemy tumbles, boss finish and opening gate to simulation time. The asset inventory includes six source sheets and an individually named PNG for each frame. A last-second winning swat has time to show the collapse at zero on the clock.
 
-The five courses span 72 to 136 lane widths and take 343 to 514 seconds to reach Thunder Oni. Sixteen map sections adapt the staircases, canopies and bridge runs of Super Mario Bros. and the Pitfall! jungle crossings. Swatting a target sends a spinning shuriken from the runner’s hand to the enemy. Damage and points arrive at impact. The road, deck surfaces, and character feet share a baseline, and enemy attacks check for body contact. A midway shrine restores up to three missing hearts, and a high lantern rewards a late extra jump. Model playthroughs cleared all five bosses and collected each route’s lantern while idle teammates remained out. Physical endurance and webcam timing on the longer courses remain unverified.
+The seven courses span 72 to 168 lane widths and take 343 to 576 seconds to reach Thunder Oni. Sixteen map sections adapt the staircases, canopies and bridge runs of Super Mario Bros. and the Pitfall! jungle crossings. Swatting a target sends a spinning shuriken from the runner’s hand to the enemy. Damage and points arrive at impact. The road, deck surfaces, and character feet share a baseline, and enemy attacks check for body contact. A midway shrine restores up to three missing hearts, and a high lantern rewards a late extra jump. Model playthroughs cleared all seven bosses and collected each route’s lantern while idle teammates remained out. Physical endurance and webcam timing on the longer courses remain unverified.
+
+The two new courses are Silver Rapids and Moon Eclipse. Dusk Owls, Bramble Rollers and Spark Hares join the four ninja outfits, raising the encounter count to 42–130 per route. Tests verify attack paths, isolated shuriken damage, the recovery window, all course unlocks and the end of the campaign. Chromium exercised a four-player replay and selection of the next unlocked course, plus a solo run through the seventh course from a seeded local unlock.
+
+The scrolling scenery now joins the painted mountain peaks and bridge arches in matching animation frames. Hills and riverbanks fill the space between them. The road tiles overlap below a common surface and blend between terrain types. Chromium checks for exposed background beneath the road and measures both bridge supports and the runner's feet against the painted deck.
 
 ## Marble Bowling ten-frame update
 
@@ -91,3 +95,7 @@ Ten-pin racks, strike and spare bonuses, tenth-frame fill balls and a centered r
 ## Puddle Crossing
 
 One to four ducklings cross six lanes of moving traffic. Each player owns a five-column board, three hearts and a median checkpoint. Tests cover two traffic speeds, the eight-row finish, isolated input, bonus points, pause, recovery and replay. A two-player development walkthrough sampled 30 frames with an 18 ms 95th-percentile frame interval. Physical swipe comfort remains unverified.
+
+## Collection interface review
+
+The desktop catalog, ready check, controls and results now share game-specific instructions, player colors and progress feedback. All 46 available desktop games and three archived games reached results and replay using the Chromium collection harness. The archived games remain outside the catalog. Bug Stack has separate phone controls and row progress. Physical camera response still requires hardware testing.

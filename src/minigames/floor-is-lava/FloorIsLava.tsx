@@ -1,3 +1,4 @@
+import { GameFeedback } from '../../game/GameFeedback'
 import { useEffect, useRef, useState } from 'react'
 import type { Feet, FloorPoint, FloorSample } from '../../input/LavaFeet'
 import type { PlayerCount } from '../../input/PlayerZoneMapper'
@@ -49,6 +50,7 @@ export function FloorIsLava({ frame, playerCount, sample, simulation, onExit, ex
   const instruction = home === playerCount ? 'Hold here' : 'Step onto the island'
   const cue = flooded ? (home === playerCount ? 'Everyone’s home!' : 'Lava!') : `${instruction} · ${seconds}`
   return <section className="lava-game" aria-label="Floor Is Lava" data-phase={snap.phase} data-flooded={flooded}>
+    <GameFeedback snapshot={snap} scoreFeedback={false}/>
     <RoundHud title="Floor Is Lava" snapshot={snap} onExit={onExit} exitRef={recovery.exitButtonRef}>
       <div><dt>Wave</dt><dd>{wave + 1}/{WAVES}</dd></div><div><dt>All home</dt><dd>{snap.rescued}</dd></div>
     </RoundHud>
@@ -69,7 +71,7 @@ export function FloorIsLava({ frame, playerCount, sample, simulation, onExit, ex
       <strong style={{ fontSize:'clamp(18px,3vw,38px)' }}>{cue}</strong>
       <div>{home} of {playerCount} home</div>
     </div>
-    {snap.phase === 'playing' && simulation && <div className="game-tools" style={{background:'#fff',padding:5}}>
+    {snap.phase === 'playing' && simulation && <div className="lava-steer">
       <label>Move <select value={moving} onChange={e=>select(Number(e.target.value))}>{markers.current.map((_,i)=><option key={i} value={i}>P{i+1}</option>)}</select></label>
       <small>Click the floor or use ← →</small>
     </div>}

@@ -13,7 +13,7 @@ import type {PlayerCount,PlayerId} from '../../input/PlayerZoneMapper'
 import {SportsModel,keeperGoalLimit,rallyLabel,type Sport} from './SportsModel'
 import {drawSports} from './drawSports'
 export function CameraSport({mode,playerCount,inputEvents=[],onExit,externalPauseReason,onReconnect}:RoundRecoveryProps&{mode:Sport;playerCount:PlayerCount;inputEvents?:MotionInputEvent[];onExit():void}){
- const title=mode==='keeper'?'Goalkeeper':'Net Rally',{aspectRatio=4/3}=useContext(InputFeedbackContext)
+ const title=mode==='keeper'?'Goalkeeper':'Net Rally',{manualMode,aspectRatio=4/3}=useContext(InputFeedbackContext)
  const pressure=useChallenge()?.pressure??0
  const [model]=useState(()=>new SportsModel(mode,playerCount,aspectRatio*playerCount,undefined,pressure)),[s,setS]=useState(()=>model.start(performance.now())),ref=useRef<HTMLCanvasElement>(null),heard=useRef(0)
  const recovery=useRoundRecovery({model,snapshot:s,setSnapshot:setS,title,externalPauseReason,onReconnect,onExit})
@@ -47,7 +47,7 @@ export function CameraSport({mode,playerCount,inputEvents=[],onExit,externalPaus
   {mode==='keeper'&&playerCount>1&&<div><dt>Team</dt><dd>{s.scores.reduce((n,p)=>n+p.score,0)}</dd>
    <span className="keeper-lives" aria-label={`Team: ${goalsLeft} goals remaining`}>♥{goalsLeft}</span></div>}</RoundHud>
  <div className="sport-boards" style={{gridTemplateColumns:'1fr'}}><section><KeyboardPlayArea enabled={s.phase==='playing'} onAction={act} aria-label={`${title} play area`} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();act((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}}><canvas ref={ref} aria-label={mode==='keeper'?'Incoming footballs and goal':'Volleyball court and net'} data-state={JSON.stringify(s)} style={{width:'100%',height:'100%',pointerEvents:'none'}}/></KeyboardPlayArea></section></div>
- <p role="status">{mode==='keeper'?keeperInstructions(playerCount):rallyInstructions(playerCount)}</p>
+ <p role="status">{manualMode ? (mode==='keeper'?'Move the pointer to block each shot.':'Move the pointer up through the ball to return it.') : mode==='keeper'?keeperInstructions(playerCount):rallyInstructions(playerCount)}</p>
  {s.phase==='countdown'&&<div className="game-curtain"><strong>{Math.ceil(s.countdownRemainingMs/1000)}</strong></div>}{recovery.pauseDialog}
  {s.phase==='results'&&<div className="battle-results" role="dialog" aria-label={`${title} results`}><h2 ref={recovery.resultsHeading} tabIndex={-1}>{outcome}</h2>
  {mode==='keeper'&&playerCount>1&&<p>{saves} team saves · {goals} conceded</p>}

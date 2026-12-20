@@ -1,7 +1,19 @@
 .gate-landscape,.gate-lane { position:absolute;inset:0;overflow:hidden; }
 .gate-landscape { pointer-events:none;container-type:size; }
-.gate-vista { position:absolute;bottom:14%; }
-.gate-road { position:absolute;left:0;right:0;height:26%;overflow:hidden; }
+.gate-foothills,.gate-vista,.gate-door { position:absolute;bottom:13%; }
+.gate-foothills { inset:auto 0 13% 0;height:14%;background:url('/assets/minigames/moon-gate-run/foothills.svg') repeat-x bottom left/auto 100% }
+.gate-vista { width:min(28%,42cqh);aspect-ratio:272/168 }
+.gate-vista[data-terrain=river] { aspect-ratio:248/178 }
+.gate-door { bottom:12.5% }
+.gate-bank {
+  position:absolute;bottom:0;height:40%;aspect-ratio:136/114;translate:-56% 0;
+  background:url('/assets/minigames/moon-gate-run/bank.svg') center/contain no-repeat;
+}
+.gate-vista[data-terrain=river] .gate-bank { height:68%;width:41%;background-size:100% 100% }
+.gate-road { position:absolute;inset:0;pointer-events:none;overflow:hidden }
+/* Trim neighbouring atlas colours, retaining 2px of overlap under subpixel scrolling. */
+.gate-road>div { position:absolute;top:0;bottom:0;width:calc(25% + 4px);clip-path:inset(0 1px) }
+.gate-road span { position:absolute;left:0;bottom:0 }
 .gate-effect,.gate-shadow,.gate-badge,.gate-bonus { position:absolute;pointer-events:none; }
 .gate-shadow { translate:-50% 20%; }
 .gate-badge { left:-11%;bottom:24%;width:27%; }
@@ -13,20 +25,8 @@
 .gate-lane { container-type:size; }
 .gate-foe { translate:-50% -50%;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;box-shadow:none; }
 .gate-foe svg { position:absolute;inset:0;width:100%;height:100%;pointer-events:none; }
-.gate-foe circle { fill:none;stroke:#49371f;stroke-width:2.5; }
-.gate-foe circle+circle { stroke:#ffcf58;stroke-width:3.2; }
-.gate-jump,.gate-route,.gate-pause button { background:#fff4ce;color:#2b3140;border:2px solid #383d45;border-radius:.5rem .8rem .45rem .6rem;font-weight:bold; }
-.gate-jump { bottom:7%;min-height:30px;padding:.15rem .45rem; }
-.gate-route { position:absolute;top:13%;left:1%;display:grid;padding:.2rem .55rem;pointer-events:none;font-size:clamp(.7rem,1.8vh,1rem); }
-.gate-route progress { height:.45rem;width:100%;accent-color:#397b67; }
-.gate-pause { position:absolute;right:.5rem;top:13%; }
-.gate-run header span { color:#8c3448;font-size:.82rem; }
-.game-stage--simulation .camera-arena>section.gate-run { background:#dbefe8; }
-@media (max-width:700px) and (orientation:portrait) {
-  .camera-play .gate-run :is(.round-hud,.game-tools,.gate-jump) { position:fixed; }
-  .gate-jump { bottom:22%; }
-}
-
+.gate-hp circle { fill:none;stroke:#49371f;stroke-width:2.5; }
+.gate-hp circle+circle { stroke:#ffcf58;stroke-width:3.2; }
 .gate-shrine,.gate-lantern {position:absolute;translate:-50% 0;pointer-events:none}
 .gate-shrine {bottom:14%;padding:.2em .4em;border:2px solid #633b31;border-radius:.3em;background:#ffe8b7;color:#9b323c;font-weight:bold}
 .gate-lantern {bottom:45%;width:min(7%,5cqh);height:auto}
@@ -34,3 +34,108 @@
 .gate-streak,.gate-shuriken {position:absolute;pointer-events:none}
 .gate-streak {inset:0;width:100%;height:100%}
 .gate-shuriken {width:min(10%,5cqh);aspect-ratio:1;translate:-50% -50%}
+
+/* The illustrated valley is only behind camera-free play. */
+.game-stage--simulation .camera-arena>section.gate-run {
+  background:url('/assets/minigames/moon-gate-run/valley.svg') center/100% 100% no-repeat,
+    linear-gradient(var(--sky,#88d9ef),var(--haze,#fff4ce) 63%);
+}
+.gate-run[data-course="2"] { --sky:#697cba;--haze:#f3cdde }
+.gate-run[data-course="3"] { --sky:#8fc4dc;--haze:#fff }
+.gate-run[data-course="4"] { --sky:#ef9589;--haze:#ffdf91 }
+.gate-run[data-course="5"] { --sky:#63c7b9;--haze:#ffeabe }
+.gate-run[data-course="6"] { --sky:#627eb6;--haze:#e3fcff }
+.gate-run[data-course="7"] { --sky:#403e77;--haze:#ef9c95 }
+.gate-run { container-type:size }
+.gate-controls,.gate-route,.gate-pause,.gate-select,.gate-cue,.gate-target,.gate-boss { position:absolute }
+.gate-select,.gate-route,.gate-controls button,.gate-cue,.gate-pause button,.gate-boss {
+  background:#fff9e6;color:#29313c;border:2px solid #29313c;border-radius: .7rem .95rem .6rem .9rem;
+  font-weight:bold;box-shadow:1px 3px #29313c;line-height:1.2;
+}
+.gate-select {
+  z-index:31;left:50%;translate:-50%;bottom:2%;display:flex;align-items:center;
+  gap:.65em;padding:.2em .35em;font-size:clamp(.65rem,1.3vw,1.05rem);white-space:nowrap;
+}
+.gate-select button {
+  color:inherit;border:2px solid;border-radius:50%;background:#ffde73;width:1.6em;height:1.6em;
+  font-size:1.4em;font-weight:900;line-height:1;cursor:pointer;
+}
+.gate-select button:disabled { visibility:hidden }
+.gate-run header span { color:#983247;font-size:.95em;font-weight:bold }
+.gate-run .round-hud__scores { max-width:32%;min-width:0 }
+.gate-run .round-hud__scores div { min-height:40px;padding-inline:.7em }
+.gate-run .round-hud__scores dd { font-size:1.3em }
+.gate-route,.gate-boss {
+  display:grid;gap:.22em;text-align:center;padding:.5em 1em;
+  pointer-events:none;left:50%;translate:-50%;font-size:clamp(.68rem,2cqh,1.1rem);
+}
+.gate-route { top:1.5%;width:32%;max-width:23rem;transform:rotate(-.6deg) }
+.gate-route>span { color:#336654;font-size:.85em }
+.gate-route strong { font-size:1.14em }
+.gate-track { position:relative;line-height:1 }
+.gate-track :is(i,img) { position:absolute;top:50%;translate:-50% -50%;height:1.4em }
+.gate-track i { color:#de4558;font-style:normal;text-shadow:0 1px #fff;height:auto;font-size:1.3em }
+.gate-route progress,.gate-boss progress { width:100%;height:.95em;accent-color:#248770 }
+.gate-boss { top:22%;width:min(90%,18rem);background:#482f52;color:white }
+.gate-boss progress { accent-color:#fe886d }
+.gate-pause { right:.55rem;top:3.7rem }
+.gate-pause button { width:4.5rem;min-height:34px;text-decoration:none;padding:.25rem .65rem }
+.camera-play .camera-arena .gate-run .game-tools { top:3.7rem;right:5.7rem;bottom:auto }
+.gate-controls { bottom:2.4%;left:0;right:0;display:grid;grid-template-columns:repeat(var(--players),minmax(0,1fr));pointer-events:none }
+.gate-controls>div { display:flex;gap:.6em;justify-content:center;align-items:center;min-width:0 }
+.gate-controls button { position:static;pointer-events:auto;min-height:clamp(30px,7cqh,54px);padding:.35em 1.15em;font-size:clamp(.76rem,2.4cqh,1.35rem);cursor:pointer }
+.gate-controls .gate-jump { background:#ffdf79;transform:rotate(-1deg) }
+.gate-controls .gate-swat { background:#c0f1df;transform:rotate(1deg) }
+.gate-controls button:disabled { background:#eee3c7;color:#665d50;cursor:default }
+.gate-controls button:active:enabled { translate:0 2px;box-shadow:none }
+.gate-cue { left:20%;translate:-40%;padding:.4em .7em;pointer-events:none;font-size:clamp(.7rem,2.5cqh,1.35rem);z-index:2 }
+.gate-run [data-now="true"]:not(:disabled) { background:#97f397;outline:3px solid white }
+.gate-target {
+  left:50%;translate:-50%;bottom:105%;white-space:nowrap;background:#312d41;color:white;
+  font-size:clamp(.6rem,1.8cqh,1rem);padding:.3em .6em;border-radius:.65rem;pointer-events:none;
+}
+.gate-foe[data-boss=true] .gate-target { display:none }
+.gate-foe:disabled { pointer-events:none }
+.gate-stats { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5em;width:100% }
+.gate-stats p { display:grid;gap:.25em;background:#f2f6ec;border-radius:.7rem;padding:.65em;margin:0;font-size:clamp(.7rem,2cqh,1rem) }
+.gate-stats strong { font-size:1.15em;color:#206351 }
+.gate-run .battle-results .arcade-result button { padding:.85em 1.6em;font-size:1.15em }
+.gate-run .battle-results .result-actions { margin:.6rem auto 0 }
+@container (max-width:1050px) {
+  .gate-run .round-hud__scores div { min-height:30px;font-size:.8rem;padding:.2rem .4rem }
+  .gate-controls button { padding:.25em .6em }
+  .gate-cue { translate:-30%;font-size:.8rem }
+}
+@container (max-width:720px) {
+  .gate-run .round-hud__scores { max-width:30% }
+  .gate-route { padding:.3em;width:38%;font-size:.6rem }
+  .gate-pause { top:2.9rem }
+  .camera-play .camera-arena .gate-run .game-tools { top:5.5rem;right:.4rem }
+  .gate-controls button { padding:.2em .35em;font-size:.68rem;min-height:26px }
+  .gate-controls>div { gap:.2em }
+}
+@container (max-width:290px) {
+  .gate-lane .gate-target { display:none }
+  .gate-boss { top:28%;padding:.4em .2em;font-size:.7rem }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  .camera-play .gate-run :is(.round-hud,.game-tools,.gate-controls,.gate-pause,.gate-route) { position:fixed }
+  .camera-play .gate-run .gate-controls { bottom:18% }
+  .gate-controls>div { flex-direction:column;gap:.45rem }
+  .gate-controls button { min-width:85%;min-height:36px;font-size:.8rem }
+  .gate-route { top:19%;width:60%;font-size:.85rem }
+  .gate-run .round-hud__scores { max-width:100% }
+  .gate-select { position:fixed;bottom:30%;font-size:.77rem }
+}
+.camera-play .gate-run .battle-results {
+  inset:50% auto auto 50%;translate:-50% -50%;width:min(90%,46rem);max-height:92%;
+  grid-template-columns:minmax(0,1fr);place-content:start stretch;padding:clamp(.65rem,2cqh,1.3rem);
+}
+.camera-play .gate-run .battle-results h2 { margin:0 0 .25em;font-size:clamp(1.45rem,6cqh,2.7rem) }
+.gate-run .gate-stats p:only-child { max-width:23rem;justify-self:center;width:100% }
+.gate-run .gate-stats p:nth-child(2) { background:#fbe0d9 }
+.gate-run .gate-stats p:nth-child(3) { background:#e9e0fc }
+.gate-run .gate-stats p:nth-child(4) { background:#d9f0f7 }
+@media (max-width:700px) and (orientation:portrait) {
+  .camera-play .gate-run .battle-results { position:fixed;max-height:90vh }
+}

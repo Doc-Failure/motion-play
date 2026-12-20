@@ -49,16 +49,18 @@ function Home() {
     })}</div></section></div>
 }
 
-function PlayerPicker({ tournament, onChoose }: { tournament: boolean; onChoose: (players: PlayerCount) => void }) {
+function PlayerPicker({ game, tournament, onChoose }: { game?: PlayableGame; tournament: boolean; onChoose: (players: PlayerCount) => void }) {
+  const info = game && getGameBySlug(game)
   return <div className="reference-home player-welcome">
     <GeneratedHomeScene />
-    <section className="hero"><div className="hero-copy"><h1>How many players?</h1></div></section>
+    <section className="hero"><div className="hero-copy"><div className="picked-game">{game && <GameDoodle slug={game}/>}{tournament ? '5-Game Tournament' : info?.title}</div>
+      <h1>How many players?</h1></div></section>
     <div className="welcome-players" role="group" aria-label="Choose players">
       {([1, 2, 3, 4] as const).map(count =>
         <button className="action-card action-card--blue" key={count} onClick={() => onChoose(count)}
           aria-description={count === 1 ? "Play solo or share one player slot cooperatively." : undefined}
           aria-label={count === 1 ? '1 player' : `${count} players`}>
-          <strong>{count}</strong><span>{count === 1 ? 'player / co-op' : 'players'}</span>
+          <strong>{count}</strong><span>{count === 1 ? 'player / co-op' : game === 'net-rally' ? ['','','Singles','Together','Doubles'][count] : info?.mode === 'Cooperative' ? 'teammates' : 'players'}</span>
         </button>
       )}
     </div>
@@ -67,8 +69,12 @@ function PlayerPicker({ tournament, onChoose }: { tournament: boolean; onChoose:
 }
 
 function Catalog() {
+  const [preview,setPreview] = useState<string>()
+  const selection = preview && getGameBySlug(preview)
   return <section className="catalog-page catalog-picker" aria-labelledby="catalog-title"><h1 id="catalog-title" className="sr-only">Game Catalog</h1><header className="catalog-toolbar"><a className="back-link" href="#/">← Back to Home</a></header>
-    <div className="catalog-grid">{visibleCatalogGames.map(game => <a className="game-card" key={game.slug} href={`#/camera/${game.slug}`} aria-label={`Play ${game.title}`}><GameDoodle slug={game.slug}/><div className="game-card__body"><h2>{game.title}</h2><p className="sr-only">{game.rules}</p></div></a>)}</div></section>
+    <div className="catalog-hint" aria-hidden="true">{selection ? selection.rules : 'Choose a game'}</div>
+    <div className="catalog-grid" onMouseLeave={()=>setPreview(undefined)} onBlur={()=>setPreview(undefined)}>{visibleCatalogGames.map(game => <a className="game-card" key={game.slug}
+      onFocus={()=>setPreview(game.slug)} onMouseEnter={()=>setPreview(game.slug)} aria-describedby={game.slug+'-rules'} href={`#/camera/${game.slug}`} aria-label={`Play ${game.title}`}><GameDoodle slug={game.slug}/><div className="game-card__body"><h2>{game.title}</h2><p id={game.slug+'-rules'} className="sr-only">{game.rules}</p></div></a>)}</div></section>
 }
 
 function GameDetail({ slug }: { slug: string }) {
@@ -108,7 +114,7 @@ export function App() {
     {route.page === 'home' && <Home />}
     {(route.page === 'catalog' || route.page === 'settings') && <Catalog />}
     {route.page === 'detail' && <GameDetail slug={route.slug} />}
-    {route.page === 'camera' && players === null && <PlayerPicker tournament={!!route.tournament} onChoose={setPlayers} />}
+    {route.page === 'camera' && players === null && <PlayerPicker game={route.game} tournament={!!route.tournament} onChoose={setPlayers} />}
     <CameraSetup workshop={route.page === 'camera' && route.workshop} webcamNavigation selectedPlayers={players ?? undefined}
       navigationKey={`${window.location.hash}|${players ?? 'menu'}`} active={playing} autoPlay={playing}
       initialGame={route.page === 'camera' ? route.game : undefined} tournament={route.page === 'camera' && route.tournament} />
