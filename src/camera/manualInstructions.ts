@@ -13,6 +13,7 @@ const controls: Record<string,string> = {
   'marble-bowling':'Drag up toward the pins. Or focus your lane, aim with ← → and press Space to roll.',
   'shadow-snap':'Use the left and right arm buttons to match the cutout before the photo.',
   'moon-gate-run':'Press ↑ to jump and X to throw a star. Beat Thunder Oni to unlock the next trail!',
+  'sunset-rally':'Use ← → to change lanes or tap a lane button. Dodge traffic and grab stars. Three in a row earn a bonus!',
   'puddle-crossing':'Use the arrows or lane buttons to dodge traffic and hop to the pond. The grass is a checkpoint.',
   ...(import.meta.env.DEV ? {
     'bubble-battle':'Click bubbles to pop them. Leave the bombs alone!',
@@ -51,6 +52,7 @@ const controls: Record<string,string> = {
 }
 
 export function manualInstructions(game:string, players:number) {
+  if (players>1 && game==='sunset-rally') return 'Tap your lane buttons or steer with '+['← →','A D','J L','4 6'].slice(0,players).join(' / ')+'. Collect stars and dodge cars!'
   if (players>1 && game==='moon-gate-run') return 'Use Jump and Swat below each lane. Clear the gaps and defeat Thunder Oni!'
   if (players>1 && game==='net-rally') return 'Move the pointer up through the ball to hit it over the net. '+(players===3?'Keep the rally going together!':'Defend your side!')
   return controls[game]

@@ -3,6 +3,10 @@ import { defineConfig } from 'vite'
 import privacyPolicy from './config/privacy-policy.json'
 
 export default defineConfig({
+  // The same scenes appear in multiple rules. Cache each drawing only once.
+  build: {
+    assetsInlineLimit: file => file.includes('/assets/games/') && file.endsWith('.svg') ? false : undefined,
+  },
   plugins: [react(), {
     name: 'release-privacy-policy',
     apply: 'build',

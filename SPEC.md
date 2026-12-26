@@ -657,3 +657,9 @@ One to four players each guide a duckling across six traffic lanes to a pond. An
 Catalog links expose the game rules on hover and keyboard focus. The player picker identifies the selected game or tournament. When camera access fails, the player can retry, return to the catalog or continue without the camera. The introduction explains the chosen input method. A camera-free multiplayer group can toggle ready hands individually with a single pointer or keyboard. Live camera play uses the simultaneous two-second hold.
 
 Score challenges show the team total for cooperative games and the leading score for competitive games against the current goal. Results show the remaining target or the next level when available. Moon Gate Run measures course progress and requires defeating the boss. Bug Stack shows progress toward the next ten rows and labels the touch controls.
+
+### Sunset Rally
+
+One to four drivers share a 45-second clock and race on matching three-lane roads. Each driver leans left or right from the middle of their own camera zone to steer. A small dead zone around the middle and separate return thresholds filter out minor sways. The keyboard pairs for players one through four are ←/→, A/D, J/L and 4/6. Each lane button selects its lane directly.
+
+Palm Bay, Cactus Canyon, Pine Pass, Snowcap Ridge and Sunset Strip have goals of 40, 55, 70, 85 and 100 points. Traffic gets closer together with each stage. From Pine Pass onward, some rows have two cars. A star is worth five points, or ten on every third consecutive pickup. Missing a star resets the streak. A collision costs up to five points and never puts a driver below zero. The top score determines advancement. Tied leaders share the win.

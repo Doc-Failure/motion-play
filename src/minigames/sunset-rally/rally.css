@@ -1,0 +1,17 @@
+.rally-boards canvas { display:block;width:100%;height:100%;pointer-events:none }
+.camera-play .rally-boards>section+section { border-left:2px solid #263049 }
+.rally-steer {
+  position:absolute;bottom:10%;inset-inline:0;display:flex;justify-content:center;gap:3px;
+}
+.rally-steer button {
+  width:min(30%,3.8rem);height:clamp(2rem,7vh,3rem);cursor:pointer;
+  background:#fff7dc;color:#222a41;border:2px solid;border-radius:14px 12px 15px 11px;
+  font:700 clamp(1rem,3vh,1.5rem) system-ui;box-shadow:0 3px #222a41;
+}
+.rally-steer button[aria-pressed=true] { background:#ffcf49;transform:translateY(2px);box-shadow:0 1px #222a41 }
+.rally-steer button:focus-visible { outline:3px solid white;outline-offset:2px }
+.rally-game .round-hud__scores span { color:#844312;letter-spacing:-.08em }
+@media (max-width:700px) and (orientation:portrait) {
+  .rally-steer {bottom:2%}
+  .rally-game .round-hud__scores span {display:none}
+}

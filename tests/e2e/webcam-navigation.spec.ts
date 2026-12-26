@@ -133,7 +133,7 @@ test('all visible games show a playing movement demo, only ready buttons, then a
  test.setTimeout(140000)
  await installMockCamera({person:true});await openApp(page,'#/',()=>installMenuPose(page))
  await expect(page.getByLabel('Mirrored navigation camera')).toBeVisible()
- const games=[['ninja-training','Paper Dojo'],['window-wipe','Window Wipe'],['punch-arena','Cardboard Champ'],['keep-ups','Keep Ups'],['ghost-catcher','Ghost Catcher'],['ufo-juggler','UFO Juggler'],['six-hoops','Six Hoops'],['goalkeeper','Goalkeeper'],['net-rally','Net Rally'],['kangaroo-race','Kangaroo Race'],['marble-bowling','Marble Bowling'],['shadow-snap','Shadow Snap'],['moon-gate-run','Moon Gate Run'],['puddle-crossing','Puddle Crossing']]
+ const games=[['ninja-training','Paper Dojo'],['window-wipe','Window Wipe'],['punch-arena','Cardboard Champ'],['keep-ups','Keep Ups'],['ghost-catcher','Ghost Catcher'],['ufo-juggler','UFO Juggler'],['six-hoops','Six Hoops'],['goalkeeper','Goalkeeper'],['net-rally','Net Rally'],['kangaroo-race','Kangaroo Race'],['marble-bowling','Marble Bowling'],['shadow-snap','Shadow Snap'],['moon-gate-run','Moon Gate Run'],['puddle-crossing','Puddle Crossing'],['sunset-rally','Sunset Rally']]
  for(const [slug,title] of games){
   await page.getByRole('link',{name:/Game Catalog/}).click()
   await page.getByRole('link',{name:`Play ${title}`,exact:true}).click()

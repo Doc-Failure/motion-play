@@ -2,7 +2,7 @@
 
 ## Resume
 
-Read GAME_IMPROVEMENT_TRACKER.md and GAMEPLAY_ISSUES.md first. Inventory derives from src/app/catalog.ts, src/camera/CameraSetup.tsx and src/minigames. The catalog has 14 public titles. Jump Rush redirects to Kangaroo Race. Paper Jam is retired by request. Its source and two superseded components are included in the review without republishing them.
+Read GAME_IMPROVEMENT_TRACKER.md and GAMEPLAY_ISSUES.md first. Inventory derives from src/app/catalog.ts, src/camera/CameraSetup.tsx and src/minigames. The catalog has 15 public titles. Jump Rush redirects to Kangaroo Race. Paper Jam is retired by request. Its source and two superseded components are included in the review without republishing them.
 
 ## Completed
 
@@ -135,3 +135,11 @@ The game screens keep player colors consistent across setup and scores. Score ch
 Chromium passed all 53 collection checks, covering 14 public games, 32 workshop games, three archived components and supporting input and progression checks. The review used synthetic camera input. Physical webcam reach, timing and comfort remain open.
 
 Build `c9d04b69b4696021aef7` passed lint, type checking, 1,565 unit tests, 17 packaging checks and release integrity. Its offline core is 2,979,237 bytes. Production Chromium verified all public games with one player and four players, sound and mute, catalog keyboard previews, camera denial and camera-free multiplayer, and the four Bug Stack scenarios. A second 128-frame scan found no visible underlay beneath the scrolling road.
+
+## Sunset Rally
+
+The fifteenth desktop game is a five-stage driving challenge with original canvas scenery and a local movement tutorial. Its road, cars and stars share the same perspective and clock. Each player steers using their own torso midpoint, keys or buttons. Camera-free play draws the full sky and landscape. Live play keeps the mirrored camera visible through the scenery.
+
+Build `6738673268c5a51f93e1` passed type checking, lint, release integrity and 17 packaging checks. The offline core is 2,994,843 bytes. Shared SVG backgrounds are now cached once each. The full unit run passed 1,577 tests. All eight driving model tests passed again after the steering adjustment. The development collection walkthrough passed gameplay, results and replay and sampled 30 frames at 63 FPS with a 19 ms p95 frame interval. Physical camera steering comfort remains open.
+
+Chromium, Firefox and WebKit each passed the full five-stage drive, interrupted play, final replay and independent four-player steering. Four Chromium checks covered the catalog, keyboard previews, camera layout and the new game’s introduction, race and results.

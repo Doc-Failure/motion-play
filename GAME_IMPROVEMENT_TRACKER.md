@@ -1,6 +1,6 @@
 # Game improvement tracker
 
-The inventory has 47 catalog records and two additional playable component implementations. Fourteen desktop titles are public. Thirty-two are available through the development workshop, and three historical components are exercised in a test-only harness, including the retired Paper Jam. The public Jump Rush URL still starts Kangaroo Race.
+The inventory has 48 catalog records and two additional playable component implementations. Fifteen desktop titles are public. Thirty-two are available through the development workshop, and three historical components are exercised in a test-only harness, including the retired Paper Jam. The public Jump Rush URL still starts Kangaroo Race.
 
 PASS records local, repeatable evidence. Levels and balance use deterministic pressure tests, input tests and real-component results. Visual review includes the active screen, collision or reward feedback, and progression or replay. Performance uses the sampled local machine and synthetic input. Webcam response is BLOCKED throughout for physical-camera validation. The synthetic processing, ownership and collision tests are recorded separately. Run details and visual evidence are in [the progress report](GAMEPLAY_PROGRESS.md).
 
@@ -49,6 +49,7 @@ PASS records local, repeatable evidence. Levels and balance use deterministic pr
 | Kangaroo Race (kangaroo-race) | catalog | PASS | PASS | PASS | BLOCKED | PASS | PASS | PASS | PASS | PASS | PASS |
 | Marble Bowling (marble-bowling) | catalog | PASS | PASS | PASS | BLOCKED | PASS | PASS | PASS | PASS | PASS | PASS |
 | Shadow Snap (shadow-snap) | catalog | PASS | PASS | PASS | BLOCKED | PASS | PASS | PASS | PASS | PASS | PASS |
+| Sunset Rally (sunset-rally) | catalog | PASS | PASS | PASS | BLOCKED | PASS | PASS | PASS | PASS | PASS | PASS |
 | punch-arena original component | legacy component | PASS | PASS | PASS | BLOCKED | PASS | PASS | PASS | PASS | PASS | PASS |
 | goalkeeper original component | legacy component | PASS | PASS | PASS | BLOCKED | PASS | PASS | PASS | PASS | PASS | PASS |
 
@@ -99,3 +100,7 @@ One to four ducklings cross six lanes of moving traffic. Each player owns a five
 ## Collection interface review
 
 The desktop catalog, ready check, controls and results now share game-specific instructions, player colors and progress feedback. All 46 available desktop games and three archived games reached results and replay using the Chromium collection harness. The archived games remain outside the catalog. Bug Stack has separate phone controls and row progress. Physical camera response still requires hardware testing.
+
+## Sunset Rally
+
+The five stages have progressively faster traffic and a reachable star path in every row. Model tests cover partial lane changes, collisions, inactivity, scoring, stale poses, pause and replay. Chromium verified all five routes and independent steering from a synthetic four-player camera, keyboard and buttons. A physical camera check is still needed for lean distance and comfort.

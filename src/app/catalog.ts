@@ -55,12 +55,13 @@ export const catalogGames: readonly CatalogGame[] = [
   game(45, 'jenga', 'Jenga', 'Take turns pulling a wooden block and stacking it on top. How high can you build together?', 'Skill & Precision', 'HAND_POSITION', 'Easy', 'Cooperative', ['#efbd79', '#77b9ac'], true),
   game(46, 'moon-gate-run', 'Moon Gate Run', 'Jump across seven trails. Swat ninjas and wild creatures, then defeat Thunder Oni!', 'Move & Survive', 'MIXED', 'Normal', 'Competitive', ['#6bbaa4','#e9b55f'], true),
   game(47, 'puddle-crossing', 'Puddle Crossing', 'Swipe up to hop your duckling toward the pond. Swipe sideways to dodge traffic. The grassy median is a checkpoint!', 'Move & Survive', 'HAND_SWIPE', 'Normal', 'Competitive', ['#a8cd8e','#75c6cb'], true),
+  game(48, 'sunset-rally', 'Sunset Rally', 'Lean left and right to steer. Collect stars and dodge traffic on five scenic drives!', 'Move & Survive', 'BODY_MOVE', 'Normal', 'Competitive', ['#f68c69','#7fd9df'], true),
 ]
 
 export const getGameBySlug = (slug: string) => catalogGames.find((entry) => entry.slug === slug)
 
 // The focused public set. Other implementations stay available for later refinement.
-export const visibleGameSlugs = ['ninja-training','window-wipe','punch-arena','keep-ups','ghost-catcher','ufo-juggler','six-hoops','goalkeeper','net-rally','kangaroo-race','marble-bowling','shadow-snap','moon-gate-run','puddle-crossing'] as const
+export const visibleGameSlugs = ['ninja-training','window-wipe','punch-arena','keep-ups','ghost-catcher','ufo-juggler','six-hoops','goalkeeper','net-rally','kangaroo-race','marble-bowling','shadow-snap','moon-gate-run','puddle-crossing','sunset-rally'] as const
 export const visibleCatalogGames: readonly CatalogGame[] = visibleGameSlugs.flatMap(slug => {
   const entry = getGameBySlug(slug)
   return entry?.available ? [entry] : []

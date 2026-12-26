@@ -7,7 +7,7 @@ import {resolve} from 'node:path'
 const directory=resolve('src/assets/intros');await mkdir(directory,{recursive:true})
 const browser=await chromium.launch({headless:true}),page=await browser.newPage()
 await page.setContent('<canvas width="320" height="180"></canvas>')
-for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-battle','ninja-training','window-wipe','rocket-rumble','beat-freak','punch-arena','keep-ups','ghost-catcher','ufo-juggler','jump-rush','six-hoops','goalkeeper','net-rally','kangaroo-race','marble-bowling','shadow-snap','jenga','moon-gate-run','puddle-crossing'])){
+for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-battle','ninja-training','window-wipe','rocket-rumble','beat-freak','punch-arena','keep-ups','ghost-catcher','ufo-juggler','jump-rush','six-hoops','goalkeeper','net-rally','kangaroo-race','marble-bowling','shadow-snap','jenga','moon-gate-run','puddle-crossing','sunset-rally'])){
  const dojoArt=game==='ninja-training'?await Promise.all(['leaf-actions','leaf-flight','leaf-dojo'].map(async name=>
   'data:image/webp;base64,'+(await readFile(resolve('public/assets/minigames/paper-dojo',name+'.webp'))).toString('base64'))):[]
  if(game==='ninja-training')dojoArt.push('data:image/svg+xml;base64,'+(await readFile(resolve('src/minigames/ninja-training/launch-burst.svg'))).toString('base64'))
@@ -26,7 +26,20 @@ for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-batt
    const t=frame/72,phase=frame%18/18,beat=Math.floor(frame/18),s=Math.sin(t*Math.PI*4)
    c.fillStyle='#fff';c.fillRect(0,0,320,180)
    let center=160,left=[115,95],right=[205,95]
-   if(game==='puddle-crossing'){
+   if(game==='sunset-rally'){
+    const steer=Math.sin(t*2*Math.PI)
+    center=69+steer*21
+    left=[center-25,74-steer*12];right=[center+25,74+steer*12]
+    c.fillStyle='#b4decd';c.fillRect(141,16,171,145)
+    c.fillStyle='#586174';c.beginPath();c.moveTo(202,31);c.lineTo(250,31);c.lineTo(310,161);c.lineTo(143,161);c.fill()
+    for(const dir of [-1,1])line([[226+dir*8,31],[226+dir*28,160]],'#ffefbb',2)
+    const car=226+Math.max(-1,Math.min(1,steer*1.6))*43
+    line([[car-10,134],[car+10,134]],'#29313c',15)
+    line([[car-12,130],[car+12,130]],'#ff7057',11)
+    line([[car-6,122],[car+6,122]],'#95ddfc',7)
+    circle(226+(t<.5?1:-1)*(20+phase*12),54+phase*50,7,'#ffd659')
+    line([[215,76],[233,76]],'#a48ada',11)
+   }else if(game==='puddle-crossing'){
     center=72;left=[48,104]
     const gesture=Math.min(1,phase*2)
     right=[105+5*gesture,117-41*gesture]
@@ -190,7 +203,7 @@ for(const game of (process.env.INTRO_GAME?[process.env.INTRO_GAME]:['bubble-batt
   }
   return output
  },{game,dojoArt})
- const child=spawn(process.env.FFMPEG_PATH??'ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','pipe:0','-an',...(['marble-bowling','shadow-snap','jenga','moon-gate-run','puddle-crossing'].includes(game)?['-vf','fps=12,scale=192:108']:[]),'-c:v','libx264','-preset','slow','-crf',game==='marble-bowling'?'34':'30','-pix_fmt','yuv420p','-movflags','+faststart',resolve(directory,`${game}.mp4`)],{stdio:['pipe','inherit','inherit']})
+ const child=spawn(process.env.FFMPEG_PATH??'ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','pipe:0','-an',...(['marble-bowling','shadow-snap','jenga','moon-gate-run','puddle-crossing','sunset-rally'].includes(game)?['-vf','fps=12,scale=192:108']:[]),'-c:v','libx264','-preset','slow','-crf',game==='marble-bowling'?'34':'30','-pix_fmt','yuv420p','-movflags','+faststart',resolve(directory,`${game}.mp4`)],{stdio:['pipe','inherit','inherit']})
  for(const frame of frames)if(!child.stdin.write(Buffer.from(frame,'base64')))await new Promise(resolve=>child.stdin.once('drain',resolve))
  child.stdin.end();await new Promise((resolve,reject)=>child.once('exit',code=>code===0?resolve():reject(new Error(`ffmpeg ${code}`))))
  process.stdout.write(`${game}: rendered 3 second tutorial\n`)
